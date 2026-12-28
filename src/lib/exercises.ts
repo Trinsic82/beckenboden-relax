@@ -86,7 +86,7 @@ export const exercises: Exercise[] = [
   {
     id: 'becken-trampolin',
     title: { de: 'Übung 8: Becken-Trampolin', en: 'Exercise 8: Pelvic Bounce' },
-    description: { de: 'Hebe dein Becken leicht an und fedre es in einem schnellen, gleichmäßigen Takt wieder ab.', en: 'Lie on your back with knees bent, lifting your hips slightly and bouncing them rhythmically like on a trampoline.' },
+    description: { de: 'Hebe dein Becken leicht an und federe es in einem schnellen, gleichmäßigen Takt wieder ab.', en: 'Lie on your back with knees bent, lifting your hips slightly and bouncing them rhythmically like on a trampoline.' },
     category: 'Lockern',
     inhale: 0,
     hold: 0,
@@ -94,3 +94,6 @@ export const exercises: Exercise[] = [
     durationSeconds: 75
   }
 ];
+
+/** Titel ohne vorangestellte Nummer ("Übung 3: Reverse Kegel" → "Reverse Kegel"). */
+export const exerciseName = (title: string) => title.replace(/^(Übung|Exercise) \d+: /, '');

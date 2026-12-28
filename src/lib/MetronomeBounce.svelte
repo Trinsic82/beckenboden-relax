@@ -1,4 +1,5 @@
 <script lang="ts">
+  import AnimationStage from '$lib/AnimationStage.svelte';
   import { onDestroy, onMount } from 'svelte';
   import { announceDone, playAudio, stopAllAudio } from '$lib/audio';
   import { locale } from '$lib/locale.svelte';
@@ -46,17 +47,18 @@
   const remaining = $derived(Math.max(durationSeconds - elapsed, 0));
 </script>
 
-<div class="wrapper">
-  <div class="bounce" class:up={position === 'up'}><span></span></div>
-  <p class="label">{elapsed === 0 ? preparationLabel : position === 'up' ? t[locale.value].pelvisUp : t[locale.value].pelvisDown}</p>
-  <p class="timer">{Math.floor(remaining / 60)}:{Math.floor(remaining % 60).toString().padStart(2, '0')}</p>
-</div>
+<AnimationStage label={elapsed === 0 ? preparationLabel : position === 'up' ? t[locale.value].pelvisUp : t[locale.value].pelvisDown} time={`${Math.floor(remaining / 60)}:${Math.floor(remaining % 60).toString().padStart(2, '0')}`}>
+  <div class="bounce" class:up={position === 'up'}>
+    <span class="orb"></span>
+    <span class="mat"></span>
+  </div>
+</AnimationStage>
 
 <style>
-  .wrapper { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1.5rem; min-height:260px; color:#e2e8f0; }
-  .bounce { width:180px; height:150px; display:flex; align-items:flex-end; justify-content:center; border-bottom:3px solid #334155; }
-  .bounce span { width:78px; height:48px; border-radius:50% 50% 40% 40%; background:linear-gradient(#fbbf24,#b45309); transition:transform .25s ease; }
-  .bounce.up span { transform:translateY(-72px); }
-  .label { font-size:1.3rem; font-weight:500; }
-  .timer { color:#94a3b8; }
+  .bounce { position: absolute; inset: 0; }
+  .orb { position: absolute; left: 50%; bottom: 14%; width: 40%; height: 40%; margin-left: -20%; border-radius: 50%; background: var(--orb); transition: transform 0.25s ease; }
+  .mat { position: absolute; left: 12%; right: 12%; bottom: 8%; height: 3%; border-radius: 2cqw; background: var(--accent); opacity: 0.8; transition: transform 0.25s ease, opacity 0.25s ease; }
+  .up .orb { transform: translateY(-100%); }
+  .up .mat { transform: scaleX(0.6); opacity: 0.35; }
+  @media (prefers-reduced-motion: reduce) { .orb, .mat { transition: none; } }
 </style>

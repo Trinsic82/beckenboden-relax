@@ -2,12 +2,14 @@
   import { onDestroy, onMount } from 'svelte';
   import { goto } from '$app/navigation';
   import { markInitialAudioPlayed, playAudio, stopAllAudio } from '$lib/audio';
+  import ExerciseIcon from '$lib/ExerciseIcon.svelte';
+  import { exerciseName } from '$lib/exercises';
   import { locale, skipIntros } from '$lib/locale.svelte';
   import { t } from '$lib/i18n';
 
   let { title, description, introKey, firstAudioKey, nextHref } = $props();
   const introImageSrc = $derived(`/image/intro-${introKey}.png`);
-  let imageMissing = $state(false);
+  let imageLoaded = $state(false);
   let started = $state(false);
   let cancelled = false;
   let autoStartTimeout: ReturnType<typeof setTimeout> | undefined;
@@ -45,19 +47,47 @@
   }
 </script>
 
-<div class="page">
-  <h1>{title.replace(/^Übung \d+: |^Exercise \d+: /, '')}</h1>
-  <p class="desc">{description}</p>
-  {#if !imageMissing}
-    <img class="intro-image" src={introImageSrc} alt={title} onerror={() => { imageMissing = true; }} />
-  {/if}
-  <button type="button" onclick={startExercise}>{t[locale.value].startExercise}</button>
-</div>
+<main>
+  <a class="icon-button glass" href="/" aria-label={t[locale.value].end}>
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+  </a>
+  <div class="content">
+    <div class="visual">
+      {#if !imageLoaded}
+        <div class="emblem">
+          <span class="ring outer"></span><span class="ring"></span>
+          <span class="orb"><span class="glyph"><ExerciseIcon id={introKey} /></span></span>
+        </div>
+      {/if}
+      <img class:loaded={imageLoaded} src={introImageSrc} alt="" onload={() => { imageLoaded = true; }} />
+    </div>
+    <h1>{exerciseName(title)}</h1>
+    <p>{description}</p>
+  </div>
+  <button class="btn prominent pinned" type="button" onclick={startExercise}>{t[locale.value].startExercise}</button>
+</main>
 
 <style>
-  .page { min-height: 100vh; background: #0f172a; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding: 2rem 1rem; font-family: system-ui, sans-serif; }
-  h1 { color: #f8fafc; font-size: 1.5rem; margin-bottom: 0.5rem; text-align: center; }
-  .desc { color: #94a3b8; max-width: 320px; text-align: center; margin-bottom: 1.5rem; }
-  .intro-image { width: min(70vw, 260px); max-height: 220px; object-fit: contain; border-radius: 18px; background: rgba(15, 23, 42, 0.5); box-shadow: 0 18px 40px rgba(15, 23, 42, 0.45); }
-  button { margin-top: 2rem; border: 0; border-radius: 8px; background: #1e3a8a; color: #f8fafc; padding: 0.9rem 2rem; font: inherit; font-weight: 600; cursor: pointer; }
+  main { min-height: 100vh; min-height: 100dvh; max-width: var(--content-width); margin: 0 auto; display: flex; flex-direction: column; padding: calc(var(--safe-top) + 8px) var(--margin) calc(var(--safe-bottom) + 16px); }
+  .icon-button { align-self: flex-end; }
+  .content { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 16px 0 28px; text-align: center; }
+  .visual { position: relative; width: min(78vw, 40dvh, 340px); aspect-ratio: 1; }
+  /* Hochformat-Bilder werden quadratisch auf Brustkorb/Bauch beschnitten. */
+  img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 54%; border-radius: 28px; opacity: 0; }
+  img.loaded { opacity: 1; }
+  .emblem { position: absolute; inset: 0; display: grid; place-items: center; }
+  .emblem > span { grid-area: 1 / 1; border-radius: 50%; }
+  .orb { width: 52%; height: 52%; display: grid; place-items: center; background: var(--orb); color: var(--on-accent); }
+  .glyph { width: 50%; height: 50%; }
+  .ring { width: 68%; height: 68%; border: 1.5px solid var(--accent); opacity: 0.55; }
+  .ring.outer { width: 86%; height: 86%; opacity: 0.25; }
+  h1 { margin-top: 28px; font-size: var(--text-title-1); line-height: 1.2; font-weight: 700; }
+  p { margin-top: 10px; max-width: 24rem; color: var(--label-2); line-height: 1.4; text-wrap: pretty; }
+
+  @media (orientation: landscape) and (max-height: 500px) {
+    .content { display: grid; grid-template-columns: auto 1fr; column-gap: 32px; align-items: center; text-align: left; }
+    .visual { grid-row: 1 / 3; width: 44dvh; }
+    h1 { align-self: end; margin: 0; }
+    p { align-self: start; }
+  }
 </style>

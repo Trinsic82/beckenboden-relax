@@ -1,4 +1,5 @@
 <script lang="ts">
+  import AnimationStage from '$lib/AnimationStage.svelte';
   import { onDestroy, untrack } from 'svelte';
   import { announceDone, playAudio, stopAllAudio } from '$lib/audio';
   import { locale } from '$lib/locale.svelte';
@@ -10,14 +11,14 @@
   let phase = $state<'contract' | 'hold' | 'release'>('contract');
   let phaseSeconds = $state(untrack(() => contract));
   let elapsed = $state(0);
-  let translateY = $state(60);
-  let opacity = $state(0.3);
+  let tension = $state(0);
   let hasStarted = false;
   let running = $state(false);
   let preparing = $state(true);
   let finished = $state(false);
   let cancelled = false;
 
+  const rings = [1, 2, 3];
   const phaseLabel = { contract: 'gentlyTense', hold: 'hold', release: 'releaseAndSink' } as const;
   const phaseAudioKey = { contract: 'anspannen', hold: 'halten', release: 'loslassen' };
 
@@ -37,9 +38,9 @@
 
   $effect(() => {
     if (phase === 'contract') {
-      requestAnimationFrame(() => requestAnimationFrame(() => { translateY = 0; opacity = 1; }));
+      requestAnimationFrame(() => requestAnimationFrame(() => { tension = 1; }));
     } else if (phase === 'release') {
-      requestAnimationFrame(() => requestAnimationFrame(() => { translateY = 60; opacity = 0.3; }));
+      requestAnimationFrame(() => requestAnimationFrame(() => { tension = 0; }));
     }
   });
 
@@ -84,18 +85,25 @@
   });
 </script>
 
-<div class="wrapper">
-  <div class="track">
-    <div class="drop" style="transform: translateY({translateY}px); opacity: {opacity}; transition-duration: {transitionDuration}s;"></div>
+<AnimationStage label={preparing ? preparationLabel : finished ? t[locale.value].done : t[locale.value][phaseLabel[phase]]} time={`${minutes}:${seconds.toString().padStart(2, '0')}`}>
+  <div class="pool" style="--t: {tension}; --d: {transitionDuration}s;">
+    {#each rings as ring}
+      <span class="ripple" style="--r: {ring};"></span>
+    {/each}
+    <span class="drop"><span class="calm"></span><span class="tense"></span></span>
   </div>
-  <p class="label">{preparing ? preparationLabel : finished ? t[locale.value].done : `${t[locale.value][phaseLabel[phase]]} …`}</p>
-  <p class="timer">{minutes}:{seconds.toString().padStart(2, '0')}</p>
-</div>
+</AnimationStage>
 
 <style>
-  .wrapper { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1.5rem; height:100%; color:#e2e8f0; }
-  .track { width: 100px; height: 140px; display:flex; justify-content:center; }
-  .drop { width: 70px; height: 70px; border-radius: 50% 50% 50% 0; background: radial-gradient(circle at 35% 35%, #fca5a5, #b91c1c); transform-origin: top center; transition-property: transform, opacity; transition-timing-function: ease-in-out; }
-  .label { font-size:1.4rem; font-weight:500; text-align:center; max-width:280px; }
-  .timer { font-size:1rem; opacity:0.7; letter-spacing:0.05em; }
+  /* --t: 1 = angespannt (oben, apricot), 0 = losgelassen (eingesunken, mint). */
+  .pool { position: absolute; inset: 0; }
+  .drop { position: absolute; left: 50%; top: 6%; width: 32%; height: 32%; margin-left: -16%; transform: translateY(calc((1 - var(--t)) * 150%)); transition: transform var(--d) ease-in-out; }
+  .calm, .tense { position: absolute; inset: 0; border-radius: 50%; }
+  .calm { background: var(--orb); }
+  .tense { background: var(--orb-tension); opacity: var(--t); transition: opacity var(--d) ease-in-out; }
+  .ripple { position: absolute; left: 50%; top: 70%; width: 40%; height: 13%; margin: -6.5% 0 0 -20%; border: 1.5px solid var(--accent); border-radius: 50%; opacity: calc((1 - var(--t)) * (0.9 - var(--r) * 0.2)); transform: scale(calc(0.6 + (1 - var(--t)) * var(--r) * 0.45)); transition: transform var(--d) ease-in-out, opacity var(--d) ease-in-out; }
+  @media (prefers-reduced-motion: reduce) {
+    .drop { transform: translateY(75%); }
+    .ripple { transform: scale(calc(0.6 + var(--r) * 0.45)); }
+  }
 </style>

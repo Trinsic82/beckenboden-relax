@@ -31,6 +31,8 @@ Drei unterschiedliche Übungsmethodiken kommen zum Einsatz:
 - **Framework:** SvelteKit (TypeScript)
 - **Audio-System** (`src/lib/audio.ts`): Verwaltet alle Sprachansagen und Klänge über gecachte `HTMLAudioElement`-Objekte, inklusive Preloading beim App-Start und einem Unlock-Mechanismus für iOS-Autoplay-Beschränkungen
 - **Mehrsprachigkeit** (`src/lib/locale.svelte.ts`, `src/lib/i18n.ts`): Deutsch und Englisch werden automatisch anhand der Systemsprache gewählt und die manuelle Auswahl in `localStorage` gespeichert
+- **Gestaltung** (`src/app.css`): Farben, Schriftgrößen und Grundelemente im iOS-Stil, nur dunkle Darstellung. Mint steht für Auswahl, Atmen und Loslassen, Apricot nur für Anspannung und Druck. Schrift kommt vom System, die Icons (`ExerciseIcon.svelte`) sind eigene Zeichnungen, es werden keine externen Dateien geladen
+- **Übungsseiten** (`ExerciseScreen.svelte`, `AnimationStage.svelte`): Gemeinsamer Rahmen für alle acht Übungen mit Fortschritt, Animation, Ansagetext und Timer
 - **Übungsdaten** (`src/lib/exercises.ts`): Zentrale Definition aller Übungen mit lokalisierten Titeln, Beschreibungen und Timing-Werten
 - **Audio-Sprachen** (`static/audio/de` und `static/audio/en`): Audiodateien werden je Sprache geladen; fehlende englische Dateien werden sicher als stumme Ansage behandelt, bis sie nachgeliefert werden
 - **Deployment:** Docker-Container auf einem Homeserver (Proxmox/LXC), Build über `Dockerfile` und `docker-compose.yml`, Auslieferung über nginx (`nginx.conf`) mit Fallback auf `index.html`, damit Unterseiten neu geladen werden können

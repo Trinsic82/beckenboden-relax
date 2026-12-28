@@ -2,39 +2,59 @@
   import { changeLocale, changeSkipIntros, locale, skipIntros, type Locale } from '$lib/locale.svelte';
   import { t } from '$lib/i18n';
 
-  function selectLanguage(value: Locale) {
-    changeLocale(value);
-  }
-
-  function toggleSkipIntros() {
-    changeSkipIntros(!skipIntros.value);
-  }
+  const languages: { value: Locale; label: string }[] = [
+    { value: 'de', label: 'german' },
+    { value: 'en', label: 'english' }
+  ];
 </script>
 
-<div class="page">
-  <a class="back" href="/">← {t[locale.value].back}</a>
-  <h1>{t[locale.value].settings}</h1>
-  <p class="label">{t[locale.value].language}</p>
-  <div class="languages">
-    <button class:active={locale.value === 'de'} type="button" onclick={() => selectLanguage('de')}>{t[locale.value].german}</button>
-    <button class:active={locale.value === 'en'} type="button" onclick={() => selectLanguage('en')}>{t[locale.value].english}</button>
-  </div>
-  <div class="option">
-    <button class:active={skipIntros.value} type="button" aria-pressed={skipIntros.value} onclick={toggleSkipIntros}>
-      {skipIntros.value ? '✓ ' : ''}{t[locale.value].skipIntros}
-    </button>
-    <p>{t[locale.value].skipIntrosDescription}</p>
-  </div>
-</div>
+<main>
+  <a class="icon-button glass" href="/" aria-label={t[locale.value].back}>
+    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.5 5-7 7 7 7" /></svg>
+  </a>
+  <h1 class="large-title">{t[locale.value].settings}</h1>
+
+  <section>
+    <h2 id="language">{t[locale.value].language}</h2>
+    <div class="list" role="group" aria-labelledby="language">
+      {#each languages as language}
+        <button class="row" type="button" lang={language.value} aria-pressed={locale.value === language.value} onclick={() => changeLocale(language.value)}>
+          <span>{t[locale.value][language.label]}</span>
+          {#if locale.value === language.value}
+            <svg class="check" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7" /></svg>
+          {/if}
+        </button>
+      {/each}
+    </div>
+  </section>
+
+  <section>
+    <div class="list">
+      <button class="row" type="button" role="switch" aria-checked={skipIntros.value} aria-describedby="skip-note" onclick={() => changeSkipIntros(!skipIntros.value)}>
+        <span>{t[locale.value].skipIntros}</span>
+        <span class="switch" class:on={skipIntros.value}></span>
+      </button>
+    </div>
+    <p id="skip-note">{t[locale.value].skipIntrosDescription}</p>
+  </section>
+</main>
 
 <style>
-  .page { min-height: 100vh; background: #0f172a; color: #f8fafc; display: flex; flex-direction: column; align-items: center; padding: 2rem 1rem; font-family: system-ui, sans-serif; }
-  .back { align-self: flex-start; color: #94a3b8; text-decoration: none; }
-  h1 { margin-top: 4rem; }
-  .label { color: #94a3b8; }
-  .languages { display: flex; gap: .75rem; }
-  button { border: 1px solid #334155; background: #1e293b; color: #e2e8f0; padding: .8rem 1.2rem; border-radius: 8px; font: inherit; cursor: pointer; }
-  button.active { border-color: #38bdf8; background: #164e63; }
-  .option { margin-top: 2rem; text-align: center; max-width: 320px; }
-  .option p { color: #94a3b8; font-size: .9rem; margin: .75rem 0 0; }
+  main { display: flex; flex-direction: column; max-width: var(--content-width); margin: 0 auto; padding: calc(var(--safe-top) + 8px) var(--margin) calc(var(--safe-bottom) + 24px); }
+  .icon-button { align-self: flex-start; }
+  .large-title { margin-top: 12px; }
+  section { margin-top: 26px; }
+  h2 { margin: 0 16px 8px; color: var(--label-2); font-size: var(--text-subhead); font-weight: 600; }
+  .list { background: var(--bg-cell); border-radius: 24px; overflow: hidden; }
+  .row { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; min-height: 54px; padding: 12px 16px; border: 0; background: none; text-align: left; cursor: pointer; }
+  .row:active { background: var(--fill); }
+  .row:focus-visible { outline-offset: -3px; border-radius: 24px; }
+  .row + .row::before { content: ''; position: absolute; top: 0; left: 16px; right: 16px; height: 1px; background: var(--separator); }
+  .check { flex: none; color: var(--accent); }
+  .switch { flex: none; position: relative; width: 60px; height: 30px; border-radius: 15px; background: #5b6985; transition: background-color 0.25s ease-out; }
+  .switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 36px; height: 26px; border-radius: 13px; background: #fff; transition: transform 0.25s cubic-bezier(0.32, 0.72, 0, 1); }
+  .switch.on { background: #2f9d83; }
+  .switch.on::after { transform: translateX(20px); }
+  p { margin: 8px 16px 0; color: var(--label-2); font-size: var(--text-footnote); line-height: 1.4; }
+  @media (prefers-reduced-motion: reduce) { .switch, .switch::after { transition: none; } }
 </style>
