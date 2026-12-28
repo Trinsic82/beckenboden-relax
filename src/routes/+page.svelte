@@ -1,6 +1,7 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
-  import { goto } from '$app/navigation';
+  import { onMount, tick } from 'svelte';
+  import { goto, pushState } from '$app/navigation';
+  import { page } from '$app/state';
   import { exercises, exerciseName, type ExerciseCategory } from '$lib/exercises';
   import ExerciseIcon from '$lib/ExerciseIcon.svelte';
   import { unlockAudio, preloadAll } from '$lib/audio';
@@ -14,10 +15,14 @@
     exercises: Array<(typeof exercises)[number] & { originalIndex: number }>;
   };
 
-  let plan = $state.raw<SessionStep[]>([]);
-  let minutes = $state<AvailableMinutes>(5);
-  /** Gesetzt, solange der Ablauf unverändert dem Vorschlag entspricht. */
-  let activeWish = $state<Wish | undefined>();
+  let manualPlan = $state.raw<SessionStep[]>([]);
+  let wish = $state<Wish | undefined>();
+  let minutes = $state<AvailableMinutes | undefined>();
+
+  /** Eigene Auswahl statt der beiden Fragen. Liegt im Browserverlauf, damit auch die Zurück-Geste funktioniert. */
+  const manual = $derived(page.state.manualSelection === true);
+  const suggestion = $derived(wish && minutes ? getSuggestion(wish, minutes) : []);
+  const plan = $derived(manual ? manualPlan : suggestion);
 
   const wishLabels = { calm: 'wishCalm', breathe: 'wishBreathe', move: 'wishMove' } as const;
 
@@ -50,32 +55,33 @@
   }
 
   function toggleExercise(index: number) {
-    activeWish = undefined;
-    plan = plan.some((step) => step.index === index)
-      ? plan.filter((step) => step.index !== index)
-      : [...plan, defaultStep(index)];
+    manualPlan = manualPlan.some((step) => step.index === index)
+      ? manualPlan.filter((step) => step.index !== index)
+      : [...manualPlan, defaultStep(index)];
   }
 
-  function toggleWish(wish: Wish) {
-    activeWish = activeWish === wish ? undefined : wish;
-    plan = activeWish ? getSuggestion(activeWish, minutes) : [];
+  async function openManual(startWith?: SessionStep[]) {
+    if (startWith) manualPlan = startWith;
+    pushState('', { manualSelection: true });
+    await tick();
+    window.scrollTo(0, 0);
   }
-
-  function changeMinutes(value: AvailableMinutes) {
-    minutes = value;
-    if (activeWish) plan = getSuggestion(activeWish, minutes);
-  }
-
-  // Geschützte Bindestriche, damit "4-7-8" nicht am Zeilenende getrennt wird.
-  const planNames = (steps: SessionStep[]) =>
-    steps.map((step) => exerciseName(exercises[step.index].title[locale.value]).replace('4-7-8', '4\u20117\u20118')).join(', ');
 </script>
 
 <div class="edge" aria-hidden="true"></div>
 <div class="edge bottom" aria-hidden="true"></div>
 
+{#snippet chevron()}
+  <svg class="chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
+{/snippet}
+
 <main>
   <nav>
+    {#if manual}
+      <button class="icon-button glass back" type="button" aria-label={t[locale.value].back} onclick={() => history.back()}>
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.5 5-7 7 7 7" /></svg>
+      </button>
+    {/if}
     <a class="icon-button glass" href="/verlauf" aria-label={t[locale.value].history} title={t[locale.value].history}>
       <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <rect x="3.5" y="5" width="17" height="15.5" rx="4" /><path d="M3.5 10h17M8 2.8v4M16 2.8v4" /><path d="m9 15 2.2 2.200 4-4.200" />
@@ -87,63 +93,106 @@
       </svg>
     </a>
   </nav>
-  <h1 class="large-title">Beckenboden Relax</h1>
-  <p class="hint">{t[locale.value].hint}</p>
 
-  <section>
-    <h2 id="suggestion">{t[locale.value].suggestion}</h2>
-    <div class="segmented" role="group" aria-label={t[locale.value].availableTime}>
-      {#each availableMinutes as value}
-        <button type="button" aria-pressed={minutes === value} onclick={() => changeMinutes(value)}>{value} {t[locale.value].minutes}</button>
-      {/each}
-    </div>
-    <ul aria-labelledby="suggestion">
-      {#each wishes as wish}
-        <li class="wish">
-          <button class="row" class:selected={activeWish === wish} type="button" aria-pressed={activeWish === wish} onclick={() => toggleWish(wish)}>
-            <span class="text">
-              <span class="name">{t[locale.value][wishLabels[wish]]}</span>
-              <span class="names">{planNames(getSuggestion(wish, minutes))}</span>
-            </span>
-            <span class="mark">
-              {#if activeWish === wish}
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7" /></svg>
-              {/if}
-            </span>
-          </button>
-        </li>
-      {/each}
-    </ul>
-    <p class="note">{t[locale.value].suggestionNote}</p>
-  </section>
+  {#if manual}
+    <h1 class="large-title">{t[locale.value].chooseYourself}</h1>
+    <p class="hint">{t[locale.value].hint}</p>
 
-  {#each groups as group}
+    {#each groups as group}
+      <section>
+        <h2>{categoryLabel(group.category)}</h2>
+        <ul>
+          {#each group.exercises as exercise}
+            {@const position = plan.findIndex((step) => step.index === exercise.originalIndex) + 1}
+            {@const steps = plan.filter((step) => step.index === exercise.originalIndex)}
+            <li>
+              <button class="row" class:selected={position > 0} type="button" aria-pressed={position > 0} onclick={() => toggleExercise(exercise.originalIndex)}>
+                <span class="tile"><ExerciseIcon id={exercise.id} /></span>
+                <span class="text">
+                  <span class="name">{exerciseName(exercise.title[locale.value])}</span>
+                  <span class="duration">{formatDuration(steps.length > 0 ? sumSeconds(steps) : exercise.durationSeconds, locale.value)}{steps.length > 1 ? ` (${steps.length} ×)` : ''}</span>
+                </span>
+                <span class="mark">{position || ''}</span>
+              </button>
+            </li>
+          {/each}
+        </ul>
+      </section>
+    {/each}
+  {:else}
+    <h1 class="large-title">Beckenboden Relax</h1>
+
     <section>
-      <h2>{categoryLabel(group.category)}</h2>
-      <ul>
-        {#each group.exercises as exercise}
-          {@const position = plan.findIndex((step) => step.index === exercise.originalIndex) + 1}
-          {@const steps = plan.filter((step) => step.index === exercise.originalIndex)}
-          <li>
-            <button class="row" class:selected={position > 0} type="button" aria-pressed={position > 0} onclick={() => toggleExercise(exercise.originalIndex)}>
-              <span class="tile"><ExerciseIcon id={exercise.id} /></span>
-              <span class="text">
-                <span class="name">{exerciseName(exercise.title[locale.value])}</span>
-                <span class="duration">{formatDuration(steps.length > 0 ? sumSeconds(steps) : exercise.durationSeconds, locale.value)}{steps.length > 1 ? ` (${steps.length} ×)` : ''}</span>
+      <h2 class="question" id="question-wish">1. {t[locale.value].questionWish}</h2>
+      <ul aria-labelledby="question-wish">
+        {#each wishes as value}
+          <li class="plain">
+            <button class="row" class:selected={wish === value} type="button" aria-pressed={wish === value} onclick={() => (wish = value)}>
+              <span class="text"><span class="name">{t[locale.value][wishLabels[value]]}</span></span>
+              <span class="mark">
+                {#if wish === value}
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7" /></svg>
+                {/if}
               </span>
-              <span class="mark">{position || ''}</span>
             </button>
           </li>
         {/each}
       </ul>
     </section>
-  {/each}
+
+    <section>
+      <h2 class="question" id="question-time">2. {t[locale.value].questionTime}</h2>
+      <div class="segmented" role="group" aria-labelledby="question-time">
+        {#each availableMinutes as value}
+          <button type="button" aria-pressed={minutes === value} onclick={() => (minutes = value)}>{value} {t[locale.value].minutes}</button>
+        {/each}
+      </div>
+    </section>
+
+    {#if suggestion.length > 0}
+      <section>
+        <h2 id="your-plan">{t[locale.value].yourPlan}</h2>
+        <ol aria-labelledby="your-plan">
+          {#each suggestion as step, i}
+            <li class="step">
+              <span class="number">{i + 1}</span>
+              <span class="step-name">{exerciseName(exercises[step.index].title[locale.value])}</span>
+              <span class="duration">{formatDuration(step.seconds, locale.value)}</span>
+            </li>
+          {/each}
+          <li class="plain">
+            <button class="row action" type="button" onclick={() => openManual(suggestion)}>
+              <span class="text">{t[locale.value].adjustPlan}</span>
+              {@render chevron()}
+            </button>
+          </li>
+        </ol>
+        <p class="note">{t[locale.value].suggestionNote}</p>
+      </section>
+    {/if}
+
+    <section>
+      <h2 class="question" id="or">{t[locale.value].or}</h2>
+      <ul aria-labelledby="or">
+        <li class="plain">
+          <button class="row" type="button" onclick={() => openManual()}>
+            <span class="text"><span class="name">{t[locale.value].chooseYourself}</span></span>
+            {@render chevron()}
+          </button>
+        </li>
+      </ul>
+    </section>
+  {/if}
 </main>
 
 <div class="dock glass">
   <p class="summary">
-    <span>{plan.length} {plan.length === 1 ? t[locale.value].exercise : t[locale.value].exercises} {t[locale.value].selected}</span>
-    <strong>{t[locale.value].total} {totalLabel}</strong>
+    {#if plan.length > 0}
+      <span>{plan.length} {plan.length === 1 ? t[locale.value].exercise : t[locale.value].exercises} {t[locale.value].selected}</span>
+      <strong>{t[locale.value].total} {totalLabel}</strong>
+    {:else}
+      <span>{manual ? t[locale.value].chooseExercise : t[locale.value].answerBoth}</span>
+    {/if}
   </p>
   <button class="btn prominent" type="button" disabled={plan.length === 0} onclick={handleStart}>{t[locale.value].startSession}</button>
 </div>
@@ -154,16 +203,23 @@
   .edge.bottom { inset: auto 0 0; height: calc(var(--safe-bottom) + 90px); background: linear-gradient(transparent, var(--bg) 60%); }
   main { display: flex; flex-direction: column; max-width: var(--content-width); margin: 0 auto; padding: calc(var(--safe-top) + 8px) var(--margin) calc(var(--safe-bottom) + 170px); }
   nav { display: flex; justify-content: flex-end; gap: 10px; }
+  .back { margin-right: auto; }
   .large-title { margin-top: 4px; }
   .hint { margin-top: 6px; color: var(--label-2); line-height: 1.35; }
   section { margin-top: 26px; }
   h2 { margin: 0 16px 8px; color: var(--label-2); font-size: var(--text-subhead); font-weight: 600; }
-  ul { background: var(--bg-cell); border-radius: 24px; overflow: hidden; }
+  h2.question { margin-bottom: 10px; color: var(--label); font-size: var(--text-title-2); line-height: 1.25; }
+  ul, ol { background: var(--bg-cell); border-radius: 24px; overflow: hidden; }
   li { position: relative; }
   li + li::before { content: ''; position: absolute; z-index: 1; top: 0; left: 68px; right: 16px; height: 1px; background: var(--separator); }
-  li.wish + li.wish::before { left: 16px; }
-  .wish .row { padding-left: 16px; }
-  .segmented { display: flex; gap: 2px; margin-bottom: 12px; padding: 3px; border-radius: 24px; background: var(--bg-cell); }
+  li + li.plain::before, li + li.step::before { left: 16px; }
+  .plain .row { min-height: 56px; padding-left: 16px; }
+  .step { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 8px 16px; }
+  .number { flex: none; width: 1.2em; color: var(--accent); font-family: var(--font-rounded); font-weight: 700; }
+  .step-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .action { color: var(--accent); }
+  .chevron { flex: none; color: var(--label-2); }
+  .segmented { display: flex; gap: 2px; padding: 3px; border-radius: 24px; background: var(--bg-cell); }
   .segmented button { flex: 1; min-width: 0; min-height: 44px; padding: 6px 4px; border: 0; border-radius: 21px; background: none; font-size: var(--text-subhead); font-weight: 500; cursor: pointer; }
   .segmented button[aria-pressed='true'] { background: var(--accent); color: var(--on-accent); font-weight: 600; }
   .note { margin: 8px 16px 0; color: var(--label-2); font-size: var(--text-footnote); line-height: 1.4; }
@@ -175,7 +231,6 @@
   .name { font-weight: 500; overflow-wrap: anywhere; hyphens: auto; -webkit-hyphens: auto; }
   .selected .name { font-weight: 600; }
   .duration { color: var(--label-2); font-size: var(--text-subhead); font-variant-numeric: tabular-nums; }
-  .names { color: var(--label-2); font-size: var(--text-subhead); }
   .mark { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border: 2px solid var(--label-2); border-radius: 50%; font-family: var(--font-rounded); font-size: 16px; line-height: 1; font-weight: 700; }
   .selected .mark { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
 
