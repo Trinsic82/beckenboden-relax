@@ -9,7 +9,6 @@
   import { goto } from '$app/navigation';
   import { getNextExerciseHref } from '$lib/session';
   import { stopAllAudio } from '$lib/audio';
-  import { cancelSpeech } from '$lib/speech';
 
   const exercise = exercises[0];
 
@@ -17,13 +16,12 @@
 
   function handleComplete() {
     stopAllAudio();
-    cancelSpeech();
     goto(getNextExerciseHref(0));
   }
 </script>
 
 <div class="page">
-  <SessionProgress reset={true} />
+  <SessionProgress />
   <h1>{exercise.title[locale.value]}</h1>
   <p class="desc">{exercise.description[locale.value]}</p>
   <BreathAnimation
@@ -36,7 +34,6 @@
   />
   <button class="end-button" type="button" onclick={() => {
     stopAllAudio();
-    cancelSpeech();
     goto('/');
   }}>{t[locale.value].end}</button>
 </div>

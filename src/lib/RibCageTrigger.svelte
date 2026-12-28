@@ -1,92 +1,62 @@
 <script lang="ts">
   import { onDestroy, onMount } from 'svelte';
-  import { consumeInitialAudioPlayed, playAudio, stopAllAudio } from '$lib/audio';
-  import { cancelSpeech, speak, unlockSpeech } from '$lib/speech';
+  import { announceDone, consumeInitialAudioPlayed, playAudio, stopAllAudio } from '$lib/audio';
   import { locale } from '$lib/locale.svelte';
   import { t } from '$lib/i18n';
 
   let { onComplete = () => {} } = $props();
   let side = $state<'left' | 'right'>('left');
   let repetition = $state(1);
-  let stepLabel = $state(t[locale.value].ready);
-  let running = $state(false);
+  let stepLabel = $state(t[locale.value].prepareLeft);
   let cancelled = false;
+
+  // Die Zeiten sind mindestens so lang wie die jeweilige Aufnahme.
+  // Bei Änderungen durationSeconds in exercises.ts anpassen (Summe inkl. "fertig": ca. 130 s).
+  const steps = {
+    'hand-linker-rippenbogen': { label: 'prepareLeft', milliseconds: 4000 },
+    'hand-rechter-rippenbogen': { label: 'prepareRight', milliseconds: 4000 },
+    'tief-einatmen': { label: 'deepInhale', milliseconds: 4000 },
+    'ausatmen-tiefer-eindruecken': { label: 'pressDeeper', milliseconds: 3200 },
+    'halten-10-sekunden': { label: 'holdTen', milliseconds: 10000 },
+    'seite-wechseln': { label: 'switchSide', milliseconds: 4000 }
+  } as const;
 
   const wait = (milliseconds: number) => new Promise<void>((resolve) => setTimeout(resolve, milliseconds));
 
-  function announce(step: string) {
-    unlockSpeech();
-    speak(step);
+  async function command(key: keyof typeof steps, silent = false) {
+    if (cancelled) return;
+    const { label, milliseconds } = steps[key];
+    stepLabel = t[locale.value][label];
+    await Promise.all([silent ? undefined : playAudio(key, milliseconds + 2000), wait(milliseconds)]);
   }
 
-  async function command(key: string, milliseconds: number) {
-    if (cancelled) return;
-    stepLabel = key === 'hand-linker-rippenbogen' ? t[locale.value].prepareLeft :
-      key === 'hand-rechter-rippenbogen' ? t[locale.value].prepareRight :
-      key === 'tief-einatmen' ? t[locale.value].deepInhale :
-      key === 'ausatmen-tiefer-eindruecken' ? t[locale.value].pressDeeper :
-      key === 'halten-10-sekunden' ? t[locale.value].holdTen : t[locale.value].done;
-    announce(stepLabel);
-    await Promise.all([playAudio(key), wait(milliseconds)]);
-    if (cancelled) return;
-  }
-
-  async function runSide(currentSide: 'left' | 'right') {
+  async function runSide(currentSide: 'left' | 'right', handAlreadyAnnounced = false) {
     if (cancelled) return;
     side = currentSide;
-    await command(currentSide === 'left' ? 'hand-linker-rippenbogen' : 'hand-rechter-rippenbogen', 2500);
-    if (cancelled) return;
+    repetition = 1;
+    await command(currentSide === 'left' ? 'hand-linker-rippenbogen' : 'hand-rechter-rippenbogen', handAlreadyAnnounced);
     for (let currentRepetition = 1; currentRepetition <= 3; currentRepetition += 1) {
       if (cancelled) return;
       repetition = currentRepetition;
-      await command('tief-einatmen', 4000);
+      await command('tief-einatmen');
+      await command('ausatmen-tiefer-eindruecken');
+      await command('halten-10-sekunden');
       if (cancelled) return;
-      await command('ausatmen-tiefer-eindruecken', 2000);
-      if (cancelled) return;
-      await command('halten-10-sekunden', 10000);
-      if (cancelled) return;
+      // Nur Text: Für die Pause gibt es noch keine Aufnahme.
       stepLabel = t[locale.value].shortPause;
-      announce(stepLabel);
       await wait(2000);
-      if (cancelled) return;
     }
   }
 
   async function run() {
-    if (running || cancelled) return;
-    running = true;
-    announce(t[locale.value].ready);
-    const firstAudioAlreadyPlayed = consumeInitialAudioPlayed('hand-linker-rippenbogen');
-    if (firstAudioAlreadyPlayed) {
-      side = 'left';
-      await wait(2500);
-      if (cancelled) return;
-      for (let currentRepetition = 1; currentRepetition <= 3; currentRepetition += 1) {
-        if (cancelled) return;
-        repetition = currentRepetition;
-        await command('tief-einatmen', 4000);
-        if (cancelled) return;
-        await command('ausatmen-tiefer-eindruecken', 2000);
-        if (cancelled) return;
-        await command('halten-10-sekunden', 10000);
-        if (cancelled) return;
-        stepLabel = t[locale.value].shortPause;
-        announce(stepLabel);
-        await wait(2000);
-        if (cancelled) return;
-      }
-    } else {
-      await runSide('left');
-    }
-    if (cancelled) return;
-    await command('seite-wechseln', 2500);
-    if (cancelled) return;
+    // Das Intro sagt die linke Handposition bereits an.
+    await runSide('left', consumeInitialAudioPlayed('hand-linker-rippenbogen'));
+    await command('seite-wechseln');
     await runSide('right');
     if (cancelled) return;
     stepLabel = t[locale.value].done;
-    await playAudio('fertig');
-    if (cancelled) return;
-    onComplete();
+    const completed = await announceDone();
+    if (completed && !cancelled) onComplete();
   }
 
   onMount(() => {
@@ -96,7 +66,6 @@
   onDestroy(() => {
     cancelled = true;
     stopAllAudio();
-    cancelSpeech();
   });
 </script>
 

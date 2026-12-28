@@ -4,14 +4,12 @@
   import { locale } from '$lib/locale.svelte';
   import { t } from '$lib/i18n';
 
-  let { reset = false } = $props();
-
   let elapsed = $state(0);
   let total = $state(0);
   let interval: ReturnType<typeof setInterval>;
 
   onMount(() => {
-    const start = getSessionStart(reset);
+    const start = getSessionStart();
     total = getTotalSessionSeconds();
     function tick() {
       elapsed = Math.floor((Date.now() - start) / 1000);

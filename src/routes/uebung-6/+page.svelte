@@ -9,7 +9,6 @@
   import { setupWakeLock } from '$lib/wakeLock';
   import { getNextExerciseHref } from '$lib/session';
   import { stopAllAudio } from '$lib/audio';
-  import { cancelSpeech } from '$lib/speech';
 
   const exercise = exercises[5];
   onMount(() => setupWakeLock());
@@ -21,12 +20,10 @@
   <p class="desc">{exercise.description[locale.value]}</p>
   <RibCageTrigger onComplete={() => {
     stopAllAudio();
-    cancelSpeech();
     goto(getNextExerciseHref(5));
   }} />
   <button class="end-button" type="button" onclick={() => {
     stopAllAudio();
-    cancelSpeech();
     goto('/');
   }}>{t[locale.value].end}</button>
 </div>

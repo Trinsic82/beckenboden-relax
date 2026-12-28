@@ -1,11 +1,10 @@
 <script lang="ts">
   import { onDestroy, untrack } from 'svelte';
-  import { consumeInitialAudioPlayed, playAudio, stopAllAudio } from '$lib/audio';
-  import { cancelSpeech } from '$lib/speech';
+  import { announceDone, playAudio, stopAllAudio } from '$lib/audio';
   import { locale } from '$lib/locale.svelte';
   import { t } from '$lib/i18n';
 
-  let { inhale = 4, hold = 2, exhale = 7, durationSeconds = 90, preparationLabel = '', onComplete = () => {} } = $props();
+  let { inhale = 4, hold = 0, exhale = 7, durationSeconds = 88, preparationLabel = '', onComplete = () => {} } = $props();
 
   let phase = $state<'inhale' | 'hold' | 'exhale'>('inhale');
   let phaseSeconds = $state(untrack(() => inhale));
@@ -14,10 +13,11 @@
   let hasStarted = false;
   let running = $state(false);
   let preparing = $state(true);
+  let finished = $state(false);
   let cancelled = false;
 
-  const phaseLabel = { inhale: 'inhale', hold: 'hold', exhale: 'release' } as const;
-  const phaseAudioKey = { inhale: 'einatmen', hold: 'halten', exhale: 'loslassen' };
+  const phaseLabel = { inhale: 'inhale', hold: 'hold', exhale: 'exhale' } as const;
+  const phaseAudioKey = { inhale: 'einatmen', hold: 'halten', exhale: 'ausatmen' };
   const bars = [0, 1, 2, 3, 4, 5, 6];
 
   function nextPhase() {
@@ -66,7 +66,10 @@
       phaseSeconds -= 1;
       if (elapsed >= durationSeconds) {
         clearInterval(tick);
-        onComplete();
+        finished = true;
+        void announceDone().then((completed) => {
+          if (completed && !cancelled) onComplete();
+        });
         return;
       }
       if (phaseSeconds <= 0) nextPhase();
@@ -77,7 +80,6 @@
   onDestroy(() => {
     cancelled = true;
     stopAllAudio();
-    cancelSpeech();
   });
 
   const remaining = $derived(durationSeconds - elapsed);
@@ -97,7 +99,7 @@
       <div class="bar" style="height: {barHeight(i)}px; transition-duration: {transitionDuration}s;"></div>
     {/each}
   </div>
-  <p class="label">{preparing ? preparationLabel : `${t[locale.value][phaseLabel[phase]]} …`}</p>
+  <p class="label">{preparing ? preparationLabel : finished ? t[locale.value].done : `${t[locale.value][phaseLabel[phase]]} …`}</p>
   <p class="timer">{minutes}:{seconds.toString().padStart(2, '0')}</p>
 </div>
 

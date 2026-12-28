@@ -2,12 +2,12 @@
   import { onDestroy, onMount } from 'svelte';
   import { goto } from '$app/navigation';
   import { markInitialAudioPlayed, playAudio, stopAllAudio } from '$lib/audio';
-  import { cancelSpeech } from '$lib/speech';
   import { locale, skipIntros } from '$lib/locale.svelte';
   import { t } from '$lib/i18n';
 
   let { title, description, introKey, firstAudioKey, nextHref } = $props();
-  const introImageSrc = `/image/intro-${introKey}.png`;
+  const introImageSrc = $derived(`/image/intro-${introKey}.png`);
+  let imageMissing = $state(false);
   let started = $state(false);
   let cancelled = false;
   let autoStartTimeout: ReturnType<typeof setTimeout> | undefined;
@@ -17,11 +17,13 @@
       void goto(nextHref);
       return;
     }
-    playAudio(`intro-${introKey}`).then(() => {
-      if (started || cancelled) return;
+    playAudio(`intro-${introKey}`).then((result) => {
+      if (started || cancelled || result === 'stopped') return;
+      // Ohne Ansage (z. B. fehlende englische Datei) Zeit zum Lesen lassen.
+      const delay = result === 'ended' ? 1000 : Math.max(6000, description.length * 70);
       autoStartTimeout = setTimeout(() => {
         if (!cancelled) startExercise();
-      }, 1000);
+      }, delay);
     });
   });
 
@@ -29,7 +31,6 @@
     cancelled = true;
     if (autoStartTimeout) clearTimeout(autoStartTimeout);
     stopAllAudio();
-    cancelSpeech();
   });
 
   function startExercise() {
@@ -47,7 +48,9 @@
 <div class="page">
   <h1>{title.replace(/^Übung \d+: |^Exercise \d+: /, '')}</h1>
   <p class="desc">{description}</p>
-  <img class="intro-image" src={introImageSrc} alt={title} />
+  {#if !imageMissing}
+    <img class="intro-image" src={introImageSrc} alt={title} onerror={() => { imageMissing = true; }} />
+  {/if}
   <button type="button" onclick={startExercise}>{t[locale.value].startExercise}</button>
 </div>
 
