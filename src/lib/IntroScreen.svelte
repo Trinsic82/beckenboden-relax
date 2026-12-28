@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onDestroy, onMount } from 'svelte';
   import { goto } from '$app/navigation';
+  import { page } from '$app/state';
   import { markInitialAudioPlayed, playAudio, stopAllAudio } from '$lib/audio';
   import ExerciseIcon from '$lib/ExerciseIcon.svelte';
   import { exerciseName } from '$lib/exercises';
@@ -16,7 +17,7 @@
 
   onMount(() => {
     if (skipIntros.value) {
-      void goto(nextHref);
+      void goto(nextHref + page.url.search);
       return;
     }
     playAudio(`intro-${introKey}`).then((result) => {
@@ -43,7 +44,7 @@
       autoStartTimeout = undefined;
     }
     markInitialAudioPlayed(firstAudioKey);
-    void goto(nextHref);
+    void goto(nextHref + page.url.search);
   }
 </script>
 

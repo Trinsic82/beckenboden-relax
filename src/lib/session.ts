@@ -1,40 +1,56 @@
 import { exercises } from './exercises';
 import { skipIntros } from './locale.svelte';
 
-export const totalSessionSeconds = exercises.reduce((sum, e) => sum + e.durationSeconds, 0);
+/** Eine Station der Session: Index in exercises.ts und Dauer in Sekunden. */
+export type SessionStep = { index: number; seconds: number };
 
 const STORAGE_KEY = 'beckenboden-session-start';
 const PLAN_KEY = 'beckenboden-session-plan';
+/** Position im Ablauf (ab 0), nötig, weil eine Übung mehrmals vorkommen kann. */
+const STEP_PARAM = 'schritt';
 
-export function setSelectedExerciseIndices(indices: number[]) {
-  if (typeof sessionStorage === 'undefined') return;
-  sessionStorage.setItem(PLAN_KEY, JSON.stringify(indices));
+export const defaultStep = (index: number): SessionStep => ({ index, seconds: exercises[index].durationSeconds });
+
+const isStep = (value: unknown): value is SessionStep => {
+  const { index, seconds } = (value ?? {}) as Partial<SessionStep>;
+  return Number.isInteger(index) && exercises[index!] !== undefined && Number.isFinite(seconds) && seconds! > 0;
+};
+
+/** Speichert den Ablauf und liefert die Adresse der ersten Übung. */
+export function startSession(plan: SessionStep[]): string {
+  sessionStorage.setItem(PLAN_KEY, JSON.stringify(plan));
   getSessionStart(true);
+  return getStepHref(0);
 }
 
-export function getSelectedExerciseIndices(): number[] {
-  if (typeof sessionStorage === 'undefined') return exercises.map((_, index) => index);
+export function getSessionPlan(): SessionStep[] {
+  const allExercises = exercises.map((_, index) => defaultStep(index));
+  if (typeof sessionStorage === 'undefined') return allExercises;
 
   try {
-    const stored = sessionStorage.getItem(PLAN_KEY);
-    if (!stored) return exercises.map((_, index) => index);
-    const indices = JSON.parse(stored);
-    if (!Array.isArray(indices) || indices.length === 0) return exercises.map((_, index) => index);
-    return indices.filter((index): index is number => Number.isInteger(index) && index >= 0 && index < exercises.length);
+    const stored: unknown = JSON.parse(sessionStorage.getItem(PLAN_KEY) ?? '[]');
+    const plan = Array.isArray(stored) ? stored.filter(isStep) : [];
+    return plan.length > 0 ? plan : allExercises;
   } catch {
-    return exercises.map((_, index) => index);
+    return allExercises;
   }
 }
 
-export function getNextExerciseHref(currentIndex: number): string {
-  const plan = getSelectedExerciseIndices();
-  const nextIndex = plan[plan.indexOf(currentIndex) + 1];
-  if (nextIndex === undefined) return '/abschluss';
-  return skipIntros.value ? `/uebung-${nextIndex + 1}` : `/uebung-${nextIndex + 1}-intro`;
+/** Position der Übung im Ablauf, -1 wenn sie nicht dazugehört. */
+export function getStepPosition(exerciseIndex: number, url: URL): number {
+  const plan = getSessionPlan();
+  const position = Number(url.searchParams.get(STEP_PARAM) ?? NaN);
+  return plan[position]?.index === exerciseIndex ? position : plan.findIndex((step) => step.index === exerciseIndex);
+}
+
+export function getStepHref(position: number): string {
+  const step = getSessionPlan()[position];
+  if (step === undefined) return '/abschluss';
+  return `/uebung-${step.index + 1}${skipIntros.value ? '' : '-intro'}?${STEP_PARAM}=${position}`;
 }
 
 export function getTotalSessionSeconds(): number {
-  return getSelectedExerciseIndices().reduce((sum, index) => sum + exercises[index].durationSeconds, 0);
+  return getSessionPlan().reduce((sum, step) => sum + step.seconds, 0);
 }
 
 export function getSessionStart(reset = false): number {

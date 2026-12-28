@@ -1,20 +1,20 @@
 <script lang="ts">
   import { onMount, onDestroy } from 'svelte';
-  import { getSelectedExerciseIndices, getSessionStart, getTotalSessionSeconds } from '$lib/session';
+  import { getSessionPlan, getSessionStart, getTotalSessionSeconds, type SessionStep } from '$lib/session';
   import { locale } from '$lib/locale.svelte';
   import { t } from '$lib/i18n';
 
-  let { index }: { index: number } = $props();
+  let { position }: { position: number } = $props();
 
   let elapsed = $state(0);
   let total = $state(0);
-  let plan = $state<number[]>([]);
+  let plan = $state<SessionStep[]>([]);
   let interval: ReturnType<typeof setInterval>;
 
   onMount(() => {
     const start = getSessionStart();
     total = getTotalSessionSeconds();
-    plan = getSelectedExerciseIndices();
+    plan = getSessionPlan();
     function tick() {
       elapsed = Math.floor((Date.now() - start) / 1000);
     }
@@ -26,11 +26,10 @@
 
   const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${(seconds % 60).toString().padStart(2, '0')}`;
   const remaining = $derived(Math.max(total - elapsed, 0));
-  const position = $derived(plan.indexOf(index));
 </script>
 
 <div class="session">
-  {#if position >= 0}
+  {#if position >= 0 && plan.length > 0}
     <div class="segments" aria-hidden="true">
       {#each plan as _, i}
         <span class:done={i < position} class:current={i === position}></span>
@@ -39,7 +38,7 @@
   {/if}
   <div class="times">
     <span>{t[locale.value].trained} {clock(elapsed)}</span>
-    {#if position >= 0}
+    {#if position >= 0 && plan.length > 0}
       <strong>{t[locale.value].exerciseLabel} {position + 1} {t[locale.value].of} {plan.length}</strong>
     {/if}
     <span>{t[locale.value].remaining} {clock(remaining)}</span>
