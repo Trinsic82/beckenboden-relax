@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { dayKey, getTrainedDays, type History } from '$lib/history';
+  import HistoryBackup from '$lib/HistoryBackup.svelte';
   import { formatDuration, t } from '$lib/i18n';
   import { locale } from '$lib/locale.svelte';
 
@@ -10,9 +11,10 @@
   let days = $state<History>({});
   let month = $state.raw(currentMonth);
 
-  onMount(() => {
+  const loadDays = () => {
     days = getTrainedDays();
-  });
+  };
+  onMount(loadDays);
 
   const monthPrefix = (date: Date) => dayKey(date).slice(0, 7);
   const addMonths = (date: Date, count: number) => new Date(date.getFullYear(), date.getMonth() + count, 1);
@@ -85,6 +87,7 @@
     <p class="empty">{t[locale.value].noTrainingDays}</p>
   {/if}
   <p class="note">{t[locale.value].historyNote}</p>
+  <HistoryBackup hasData={Object.keys(days).length > 0} onRestored={loadDays} />
 </main>
 
 <style>
