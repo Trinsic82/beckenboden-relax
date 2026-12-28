@@ -4,6 +4,8 @@
   import { page } from '$app/state';
   import { exercises, exerciseName, type ExerciseCategory } from '$lib/exercises';
   import ExerciseIcon from '$lib/ExerciseIcon.svelte';
+  import NoticeDialog from '$lib/NoticeDialog.svelte';
+  import { takeStartNotice } from '$lib/notice.svelte';
   import { unlockAudio, preloadAll } from '$lib/audio';
   import { defaultStep, startSession, sumSeconds, type SessionStep } from '$lib/session';
   import { availableMinutes, getSuggestion, wishes, type AvailableMinutes, type Wish } from '$lib/suggestions';
@@ -18,6 +20,7 @@
   let manualPlan = $state.raw<SessionStep[]>([]);
   let wish = $state<Wish | undefined>();
   let minutes = $state<AvailableMinutes | undefined>();
+  let noticeDialog: NoticeDialog;
 
   /** Eigene Auswahl statt der beiden Fragen. Liegt im Browserverlauf, damit auch die Zurück-Geste funktioniert. */
   const manual = $derived(page.state.manualSelection === true);
@@ -46,6 +49,7 @@
 
   onMount(() => {
     preloadAll();
+    if (takeStartNotice()) noticeDialog.open();
   });
 
   function handleStart() {
@@ -196,6 +200,8 @@
   </p>
   <button class="btn prominent" type="button" disabled={plan.length === 0} onclick={handleStart}>{t[locale.value].startSession}</button>
 </div>
+
+<NoticeDialog bind:this={noticeDialog} />
 
 <style>
   /* Blendet Inhalte aus, die unter die Statusleiste scrollen. */

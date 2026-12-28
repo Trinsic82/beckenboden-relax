@@ -95,6 +95,13 @@ export const t: Record<Locale, Record<string, string>> = {
     ,nothingToRestore: 'Alle Tage aus der Sicherung sind schon vorhanden.'
     ,backupInvalid: 'Das ist keine gültige Sicherung dieser App. Dein Verlauf ist unverändert.'
     ,restoreFailed: 'Der Verlauf konnte nicht gespeichert werden. Vielleicht ist der Speicher voll.'
+    ,notesAndLegal: 'Hinweise und Rechtliches'
+    ,showNotice: 'Hinweise zum Üben'
+    ,legal: 'Rechtliches'
+    ,legalLink: 'Haftung und Datenschutz'
+    ,legalLinkImprint: 'Impressum, Haftung und Datenschutz'
+    ,hideNotice: 'Nicht mehr anzeigen'
+    ,understood: 'Verstanden'
   },
   en: {
     settings: 'Settings',
@@ -190,6 +197,13 @@ export const t: Record<Locale, Record<string, string>> = {
     ,nothingToRestore: 'All days in this backup are already in your history.'
     ,backupInvalid: 'This is not a valid backup from this app. Your history is unchanged.'
     ,restoreFailed: 'Your history could not be saved. The storage may be full.'
+    ,notesAndLegal: 'Notes and legal'
+    ,showNotice: 'Before you begin'
+    ,legal: 'Legal'
+    ,legalLink: 'Liability and privacy'
+    ,legalLinkImprint: 'Legal notice, liability and privacy'
+    ,hideNotice: 'Don’t show again'
+    ,understood: 'Got it'
   }
 };
 
