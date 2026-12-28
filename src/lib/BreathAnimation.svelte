@@ -1,7 +1,6 @@
 <script lang="ts">
   import { onDestroy, untrack } from 'svelte';
-  import { consumeInitialAudioPlayed, playAudio, stopAllAudio } from '$lib/audio';
-  import { cancelSpeech } from '$lib/speech';
+  import { announceDone, playAudio, stopAllAudio } from '$lib/audio';
   import { locale } from '$lib/locale.svelte';
   import { t } from '$lib/i18n';
 
@@ -14,6 +13,7 @@
   let hasStarted = false;
   let running = $state(false);
   let preparing = $state(true);
+  let finished = $state(false);
   let cancelled = false;
 
   const phaseLabel = { inhale: 'inhale', hold: 'hold', exhale: 'exhale' } as const;
@@ -65,7 +65,10 @@
       phaseSeconds -= 1;
       if (elapsed >= durationSeconds) {
         clearInterval(tick);
-        onComplete();
+        finished = true;
+        void announceDone().then((completed) => {
+          if (completed && !cancelled) onComplete();
+        });
         return;
       }
       if (phaseSeconds <= 0) nextPhase();
@@ -76,7 +79,6 @@
   onDestroy(() => {
     cancelled = true;
     stopAllAudio();
-    cancelSpeech();
   });
 
   const remaining = $derived(durationSeconds - elapsed);
@@ -89,7 +91,7 @@
     class="circle"
     style="transform: scale({scale}); transition-duration: {phase === 'inhale' ? inhale : phase === 'hold' ? 0.3 : exhale}s;"
   ></div>
-  <p class="label">{preparing ? preparationLabel : `${t[locale.value][phaseLabel[phase]]} …`}</p>
+  <p class="label">{preparing ? preparationLabel : finished ? t[locale.value].done : `${t[locale.value][phaseLabel[phase]]} …`}</p>
   <p class="timer">{minutes}:{seconds.toString().padStart(2, '0')}</p>
 </div>
 

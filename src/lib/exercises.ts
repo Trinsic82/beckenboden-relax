@@ -8,6 +8,7 @@ export type Exercise = {
   inhale: number;
   hold: number;
   exhale: number;
+  /** Bei Atemzyklus-Übungen ein Vielfaches von inhale + hold + exhale, sonst endet die Übung mitten im Zyklus. */
   durationSeconds: number;
 };
 
@@ -30,17 +31,17 @@ export const exercises: Exercise[] = [
     inhale: 3,
     hold: 3,
     exhale: 13,
-    durationSeconds: 90
+    durationSeconds: 95
   },
   {
     id: 'reverse-kegel',
     title: { de: 'Übung 3: Reverse Kegel', en: 'Exercise 3: Reverse Kegel' },
-    description: { de: 'Stelle dir vor, wie sich der Beckenboden beim Ausatmen sanft öffnet und nach unten sinkt, statt sich anzuspannen.', en: 'Imagine your pelvic floor gently opening and sinking down as you exhale, instead of tensing.' },
+    description: { de: 'Atme ruhig in den Bauch ein und spüre, wie dein Beckenboden weich und weit wird. Beim Ausatmen lässt du einfach locker, ohne zu pressen oder anzuspannen.', en: 'Breathe calmly into your belly and feel your pelvic floor soften and widen. As you exhale, simply stay loose, without pushing or tensing.' },
     category: 'Anspannung',
     inhale: 4,
-    hold: 2,
+    hold: 0,
     exhale: 7,
-    durationSeconds: 90
+    durationSeconds: 88
   },
   {
     id: 'anspannen-loslassen',
@@ -60,7 +61,7 @@ export const exercises: Exercise[] = [
     inhale: 4,
     hold: 7,
     exhale: 8,
-    durationSeconds: 60
+    durationSeconds: 57
   },
   {
     id: 'zwerchfell-triggern',
@@ -70,7 +71,7 @@ export const exercises: Exercise[] = [
     inhale: 4,
     hold: 10,
     exhale: 2,
-    durationSeconds: 100
+    durationSeconds: 130
   },
   {
     id: 'knie-wackeln',

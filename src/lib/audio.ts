@@ -69,17 +69,20 @@ export function stopAllAudio() {
   }
 }
 
-export function playAudio(key: string): Promise<void> {
-  if (typeof window === 'undefined') return Promise.resolve();
+/**
+ * ended   = Ansage lief durch (oder wurde von der nächsten Ansage abgelöst)
+ * failed  = Datei fehlt, Autoplay blockiert oder Zeitlimit erreicht
+ * stopped = per stopAllAudio() abgebrochen (z. B. "Beenden")
+ */
+export type PlaybackResult = 'ended' | 'failed' | 'stopped';
+
+/** Mit maxWaitMs läuft der Aufrufer auch dann weiter, wenn der Browser die Wiedergabe anhält. */
+export function playAudio(key: string, maxWaitMs?: number): Promise<PlaybackResult> {
+  if (typeof window === 'undefined') return Promise.resolve('failed');
 
   const session = playbackSession;
 
   return new Promise((resolve) => {
-    if (session !== playbackSession) {
-      resolve();
-      return;
-    }
-
     stopActivePlayback?.();
     const audio = getPlayer();
     audio.pause();
@@ -87,29 +90,30 @@ export function playAudio(key: string): Promise<void> {
     audio.src = `/audio/${locale.value}/${key}.mp3`;
     audio.volume = 1;
 
-    const onEnded = () => {
-      finish();
-    };
-    const onError = () => {
-      finish();
-    };
-    const finish = () => {
-      if (session !== playbackSession) {
-        resolve();
-        return;
-      }
+    let timeout: ReturnType<typeof setTimeout> | undefined;
+    const onEnded = () => finish('ended');
+    const onError = () => finish('failed');
+    const onReplaced = () => finish('ended');
+    const finish = (result: PlaybackResult) => {
+      clearTimeout(timeout);
       audio.removeEventListener('ended', onEnded);
       audio.removeEventListener('error', onError);
-      if (stopActivePlayback === finish) stopActivePlayback = undefined;
-      resolve();
+      if (stopActivePlayback === onReplaced) stopActivePlayback = undefined;
+      resolve(session === playbackSession ? result : 'stopped');
     };
-    stopActivePlayback = finish;
+    stopActivePlayback = onReplaced;
+    if (maxWaitMs !== undefined) timeout = setTimeout(onError, maxWaitMs);
     audio.addEventListener('ended', onEnded, { once: true });
     audio.addEventListener('error', onError, { once: true });
 
     audio.load();
-    audio.play().catch(finish);
+    audio.play().catch(onError);
   });
+}
+
+/** Schlussansage. Liefert false, wenn die Übung währenddessen beendet wurde. */
+export async function announceDone(): Promise<boolean> {
+  return (await playAudio('fertig', 5000)) !== 'stopped';
 }
 
 export function markInitialAudioPlayed(key: string) {

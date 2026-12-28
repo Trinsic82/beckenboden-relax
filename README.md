@@ -1,6 +1,6 @@
 # Beckenboden Relax
 
-Eine SvelteKit-App für ein strukturiertes Beckenboden- und Atem-Training, entwickelt nach den Übungen einer Physiotherapeutin. Jede Übung wird per Sprachausgabe angesagt, sodass während der Übung nicht auf den Bildschirm geschaut werden muss.
+Eine SvelteKit-App für ein strukturiertes Beckenboden- und Atem-Training. Jede Übung wird per Sprachausgabe angesagt, sodass während der Übung nicht auf den Bildschirm geschaut werden muss.
 
 ## Konzept
 
@@ -19,7 +19,7 @@ Drei unterschiedliche Übungsmethodiken kommen zum Einsatz:
 
 1. **Zwerchfellatmung** – Ruhige Bauchatmung, Hand auf dem Bauch als Kontrolle
 2. **Wellen-Loslassen** – Minimal anspannen, halten, sanft loslassen
-3. **Reverse Kegel** – Beckenboden beim Ausatmen bewusst öffnen und sinken lassen
+3. **Reverse Kegel** – Beim Einatmen den Beckenboden weich und weit werden lassen, beim Ausatmen locker bleiben
 4. **Anspannen & Loslassen** – Leichte Anspannung (ca. 30 %), halten, lange und vollständig loslassen
 5. **4-7-8-Atmung** – 4 Sekunden einatmen, 7 Sekunden halten, 8 Sekunden ausatmen
 6. **Zwerchfell-Triggerung** – Mit der Hand am Rippenbogen das Zwerchfell triggern: einatmen, beim Ausatmen tiefer eindrücken, 10 Sekunden halten, 3 Wiederholungen pro Seite
@@ -33,7 +33,7 @@ Drei unterschiedliche Übungsmethodiken kommen zum Einsatz:
 - **Mehrsprachigkeit** (`src/lib/locale.svelte.ts`, `src/lib/i18n.ts`): Deutsch und Englisch werden automatisch anhand der Systemsprache gewählt und die manuelle Auswahl in `localStorage` gespeichert
 - **Übungsdaten** (`src/lib/exercises.ts`): Zentrale Definition aller Übungen mit lokalisierten Titeln, Beschreibungen und Timing-Werten
 - **Audio-Sprachen** (`static/audio/de` und `static/audio/en`): Audiodateien werden je Sprache geladen; fehlende englische Dateien werden sicher als stumme Ansage behandelt, bis sie nachgeliefert werden
-- **Deployment:** Docker-Container auf einem Homeserver (Proxmox/LXC), Build über `Dockerfile` und `docker-compose.yml`
+- **Deployment:** Docker-Container auf einem Homeserver (Proxmox/LXC), Build über `Dockerfile` und `docker-compose.yml`, Auslieferung über nginx (`nginx.conf`) mit Fallback auf `index.html`, damit Unterseiten neu geladen werden können
 
 ## Entwicklung
 

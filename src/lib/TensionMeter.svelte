@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onDestroy, untrack } from 'svelte';
-  import { playAudio, stopAllAudio } from '$lib/audio';
+  import { announceDone, playAudio, stopAllAudio } from '$lib/audio';
   import { locale } from '$lib/locale.svelte';
   import { t } from '$lib/i18n';
 
@@ -14,6 +14,7 @@
   let hasStarted = false;
   let running = $state(false);
   let preparing = $state(true);
+  let finished = $state(false);
   let cancelled = false;
 
   const phaseLabel = { contract: 'tense', hold: 'hold', release: 'relax' } as const;
@@ -60,7 +61,10 @@
       phaseSeconds -= 1;
       if (elapsed >= durationSeconds) {
         clearInterval(tick);
-        onComplete();
+        finished = true;
+        void announceDone().then((completed) => {
+          if (completed && !cancelled) onComplete();
+        });
         return;
       }
       if (phaseSeconds <= 0) nextPhase();
@@ -83,7 +87,7 @@
   <div class="meter">
     <div class="fill" style="height:{fill}%; transition-duration:{transitionDuration}s;"></div>
   </div>
-  <p class="label">{preparing ? preparationLabel : `${t[locale.value][phaseLabel[phase]]} …`}</p>
+  <p class="label">{preparing ? preparationLabel : finished ? t[locale.value].done : `${t[locale.value][phaseLabel[phase]]} …`}</p>
   <p class="timer">{minutes}:{seconds.toString().padStart(2, '0')}</p>
 </div>
 

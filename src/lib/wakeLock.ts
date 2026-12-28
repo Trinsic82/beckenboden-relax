@@ -2,86 +2,63 @@ import NoSleep from 'nosleep.js';
 
 let noSleep: NoSleep | null = null;
 
+/** Hält das Display an, bis die zurückgegebene Funktion aufgerufen wird. */
 export function setupWakeLock(): () => void {
-  let sentinel: any = null;
-  let keepAliveTimer: ReturnType<typeof setInterval> | null = null;
-  let isEnabled = false;
+  // Nur über HTTPS (oder localhost) verfügbar, sonst übernimmt NoSleep mit einem stummen Video.
+  const hasNativeWakeLock = 'wakeLock' in navigator;
+  let active = true;
+  let requesting = false;
+  let sentinel: WakeLockSentinel | null = null;
 
   async function requestNative() {
+    if (requesting || (sentinel && !sentinel.released)) return;
+    requesting = true;
     try {
-      if (!('wakeLock' in navigator) || typeof (navigator as any).wakeLock?.request !== 'function') {
-        return false;
+      const lock = await navigator.wakeLock.request('screen');
+      if (!active) {
+        void lock.release();
+        return;
       }
-      if (sentinel && !sentinel.released) return true;
-      sentinel = await (navigator as any).wakeLock.request('screen');
-      sentinel.addEventListener?.('release', () => {
-        sentinel = null;
-        if (document.visibilityState === 'visible') {
-          void enable();
-        }
+      sentinel = lock;
+      // Der Browser gibt die Sperre z. B. bei jedem App-Wechsel frei.
+      lock.addEventListener('release', () => {
+        if (sentinel === lock) sentinel = null;
+        enable();
       });
-      return true;
     } catch (err) {
-      console.warn('Native Wake Lock fehlgeschlagen:', err);
-      sentinel = null;
-      return false;
+      console.warn('Wake Lock fehlgeschlagen:', err);
+    } finally {
+      requesting = false;
     }
   }
 
-  async function enable() {
-    if (isEnabled) return;
-    isEnabled = true;
-
-    const ok = await requestNative();
-    if (!ok) {
-      if (!noSleep) noSleep = new NoSleep();
-      noSleep.enable();
+  function enable() {
+    if (!active || document.visibilityState !== 'visible') return;
+    if (hasNativeWakeLock) {
+      void requestNative();
+      return;
     }
+    // Erneutes enable() startet ein vom System pausiertes Video wieder.
+    noSleep ??= new NoSleep();
+    Promise.resolve(noSleep.enable()).catch(() => {
+      // Ohne Nutzeraktion blockiert, der nächste Tipp versucht es erneut.
+    });
   }
 
-  function disable() {
-    isEnabled = false;
-    if (sentinel) {
-      sentinel.release().catch(() => {});
-      sentinel = null;
-    }
-    if (noSleep) {
-      noSleep.disable();
-    }
-  }
+  const interactionEvents = ['touchstart', 'pointerdown', 'click'] as const;
 
-  function handleVisibility() {
-    if (document.visibilityState === 'visible') {
-      void enable();
-    }
-  }
-
-  function handleInteraction() {
-    if (document.visibilityState === 'visible') {
-      void enable();
-    }
-  }
-
-  void enable();
-  document.addEventListener('visibilitychange', handleVisibility);
-  document.addEventListener('touchstart', handleInteraction, { passive: true });
-  document.addEventListener('pointerdown', handleInteraction, { passive: true });
-  document.addEventListener('click', handleInteraction, { passive: true });
-  keepAliveTimer = setInterval(() => {
-    if (document.visibilityState === 'visible') {
-      void enable();
-    }
-  }, 15000);
+  enable();
+  document.addEventListener('visibilitychange', enable);
+  for (const event of interactionEvents) document.addEventListener(event, enable, { passive: true });
+  const keepAliveTimer = setInterval(enable, 15000);
 
   return () => {
-    document.removeEventListener('visibilitychange', handleVisibility);
-    document.removeEventListener('touchstart', handleInteraction);
-    document.removeEventListener('pointerdown', handleInteraction);
-    document.removeEventListener('click', handleInteraction);
-    if (keepAliveTimer) {
-      clearInterval(keepAliveTimer);
-      keepAliveTimer = null;
-    }
-    disable();
+    active = false;
+    document.removeEventListener('visibilitychange', enable);
+    for (const event of interactionEvents) document.removeEventListener(event, enable);
+    clearInterval(keepAliveTimer);
+    sentinel?.release().catch(() => {});
+    sentinel = null;
+    noSleep?.disable();
   };
 }

@@ -1,7 +1,6 @@
 <script lang="ts">
   import { onDestroy, onMount } from 'svelte';
-  import { playAudio, stopAllAudio } from '$lib/audio';
-  import { cancelSpeech } from '$lib/speech';
+  import { announceDone, playAudio, stopAllAudio } from '$lib/audio';
   import { locale } from '$lib/locale.svelte';
   import { t } from '$lib/i18n';
 
@@ -26,8 +25,8 @@
       playAudio('tick');
       if (elapsed >= durationSeconds) {
         clearInterval(interval);
-        playAudio('fertig').then(() => {
-          if (!cancelled) onComplete();
+        void announceDone().then((completed) => {
+          if (completed && !cancelled) onComplete();
         });
       }
     }, tempoMs);
@@ -43,7 +42,6 @@
     cancelled = true;
     clearInterval(interval);
     stopAllAudio();
-    cancelSpeech();
   });
   const remaining = $derived(Math.max(durationSeconds - elapsed, 0));
 </script>
