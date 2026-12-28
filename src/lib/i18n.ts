@@ -60,6 +60,13 @@ export const t: Record<Locale, Record<string, string>> = {
     ,categoryBreathing: 'Atmen'
     ,categoryRelax: 'Lockern'
     ,categoryTension: 'Anspannung'
+    ,history: 'Verlauf'
+    ,previousMonth: 'Vorheriger Monat'
+    ,nextMonth: 'Nächster Monat'
+    ,trainingDay: 'Übungstag'
+    ,trainingDays: 'Übungstage'
+    ,noTrainingDays: 'Noch keine Übungstage in diesem Monat.'
+    ,historyNote: 'Gezählt wird die reine Übungszeit. Der Verlauf bleibt auf diesem Gerät.'
   },
   en: {
     settings: 'Settings',
@@ -120,5 +127,15 @@ export const t: Record<Locale, Record<string, string>> = {
     ,categoryBreathing: 'Breathing'
     ,categoryRelax: 'Relaxation'
     ,categoryTension: 'Tension'
+    ,history: 'History'
+    ,previousMonth: 'Previous month'
+    ,nextMonth: 'Next month'
+    ,trainingDay: 'practice day'
+    ,trainingDays: 'practice days'
+    ,noTrainingDays: 'No practice days this month yet.'
+    ,historyNote: 'Only the time spent exercising is counted. Your history stays on this device.'
   }
 };
+
+export const formatDuration = (seconds: number, locale: Locale) =>
+  `${Math.floor(seconds / 60)}:${(seconds % 60).toString().padStart(2, '0')} ${t[locale].minutes}`;
