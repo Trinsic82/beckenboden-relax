@@ -3,6 +3,8 @@
   import { goto } from '$app/navigation';
   import { exercises, exerciseName, type ExerciseCategory } from '$lib/exercises';
   import ExerciseIcon from '$lib/ExerciseIcon.svelte';
+  import NoticeDialog from '$lib/NoticeDialog.svelte';
+  import { takeStartNotice } from '$lib/notice.svelte';
   import { unlockAudio, preloadAll } from '$lib/audio';
   import { defaultStep, startSession, sumSeconds, type SessionStep } from '$lib/session';
   import { availableMinutes, getSuggestion, wishes, type AvailableMinutes, type Wish } from '$lib/suggestions';
@@ -15,6 +17,7 @@
   };
 
   let plan = $state.raw<SessionStep[]>([]);
+  let noticeDialog: NoticeDialog;
   let minutes = $state<AvailableMinutes>(5);
   /** Gesetzt, solange der Ablauf unverändert dem Vorschlag entspricht. */
   let activeWish = $state<Wish | undefined>();
@@ -41,6 +44,7 @@
 
   onMount(() => {
     preloadAll();
+    if (takeStartNotice()) noticeDialog.open();
   });
 
   function handleStart() {
@@ -147,6 +151,8 @@
   </p>
   <button class="btn prominent" type="button" disabled={plan.length === 0} onclick={handleStart}>{t[locale.value].startSession}</button>
 </div>
+
+<NoticeDialog bind:this={noticeDialog} />
 
 <style>
   /* Blendet Inhalte aus, die unter die Statusleiste scrollen. */

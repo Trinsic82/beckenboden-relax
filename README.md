@@ -38,6 +38,7 @@ Drei unterschiedliche Übungsmethodiken kommen zum Einsatz:
 - **Vorschläge** (`src/lib/suggestions.ts`): Feste Abläufe nach verfügbarer Zeit (5, 10, 15 Minuten inklusive Intros) und Wunsch (Zur Ruhe kommen, Atmen, Sanft bewegen). Für alle gleich, ohne Abfrage von Beschwerden. Lässt sich auf der Startseite anpassen
 - **Verlauf** (`src/lib/history.ts`, Seite `/verlauf`): Merkt sich je Kalendertag die reine Übungszeit (ohne Intros, auch bei vorzeitigem Beenden) und zeigt sie als Monatskalender und Liste. Tage unter 30 Sekunden werden nicht angezeigt. Die Daten liegen nur im `localStorage` des Geräts
 - **Sicherung** (`src/lib/HistoryBackup.svelte`): Sichert den Verlauf als Textdatei über das Teilen-Menü (nur HTTPS) oder als Download. In der iOS-Home-Bildschirm-App ohne HTTPS erscheint er stattdessen als Text zum Kopieren. Wiederherstellen geht aus Datei oder Text, je Tag gilt die längere Zeit
+- **Hinweise und Rechtliches** (`src/lib/legal.ts`): Texte für den Hinweis beim Start (`NoticeDialog.svelte`) und die Seite `/rechtliches` (Impressum, Haftung, Datenschutz, Lizenzen). „Nicht mehr anzeigen“ wird im `localStorage` gemerkt, unter Einstellungen lässt sich der Hinweis jederzeit öffnen und wieder einschalten. Bei inhaltlichen Änderungen am Hinweis `NOTICE_VERSION` erhöhen, dann erscheint er wieder bei allen
 - **Audio-Sprachen** (`static/audio/de` und `static/audio/en`): Audiodateien werden je Sprache geladen; fehlende englische Dateien werden sicher als stumme Ansage behandelt, bis sie nachgeliefert werden
 - **Deployment:** Docker-Container auf einem Homeserver (Proxmox/LXC), Build über `Dockerfile` und `docker-compose.yml`, Auslieferung über nginx (`nginx.conf`) mit Fallback auf `index.html`, damit Unterseiten neu geladen werden können
 
@@ -54,3 +55,7 @@ npm run dev -- --host
 git pull
 docker compose up -d --build
 ```
+
+### Impressum
+
+Die Anbieterangaben stehen nicht im Repository. Vor dem Bauen `.env.example` als `.env` kopieren und ausfüllen. Ohne Name und Anschrift zeigt die App kein Impressum an.
