@@ -4,7 +4,7 @@
   import { exercises, exerciseName, type ExerciseCategory } from '$lib/exercises';
   import ExerciseIcon from '$lib/ExerciseIcon.svelte';
   import { unlockAudio, preloadAll } from '$lib/audio';
-  import { defaultStep, startSession, type SessionStep } from '$lib/session';
+  import { defaultStep, startSession, sumSeconds, type SessionStep } from '$lib/session';
   import { availableMinutes, getSuggestion, wishes, type AvailableMinutes, type Wish } from '$lib/suggestions';
   import { locale } from '$lib/locale.svelte';
   import { formatDuration, t } from '$lib/i18n';
@@ -28,7 +28,6 @@
     Lockern: t[locale.value].categoryRelax,
     Anspannung: t[locale.value].categoryTension
   })[category];
-  const sumSeconds = (steps: SessionStep[]) => steps.reduce((total, step) => total + step.seconds, 0);
   const totalSeconds = $derived(sumSeconds(plan));
   const totalLabel = $derived(formatDuration(totalSeconds, locale.value));
   const groups = $derived.by(() =>

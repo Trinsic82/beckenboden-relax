@@ -4,12 +4,13 @@ import { skipIntros } from './locale.svelte';
 /** Eine Station der Session: Index in exercises.ts und Dauer in Sekunden. */
 export type SessionStep = { index: number; seconds: number };
 
-const STORAGE_KEY = 'beckenboden-session-start';
 const PLAN_KEY = 'beckenboden-session-plan';
 /** Position im Ablauf (ab 0), nötig, weil eine Übung mehrmals vorkommen kann. */
 const STEP_PARAM = 'schritt';
 
 export const defaultStep = (index: number): SessionStep => ({ index, seconds: exercises[index].durationSeconds });
+
+export const sumSeconds = (steps: SessionStep[]) => steps.reduce((total, step) => total + step.seconds, 0);
 
 const isStep = (value: unknown): value is SessionStep => {
   const { index, seconds } = (value ?? {}) as Partial<SessionStep>;
@@ -19,7 +20,6 @@ const isStep = (value: unknown): value is SessionStep => {
 /** Speichert den Ablauf und liefert die Adresse der ersten Übung. */
 export function startSession(plan: SessionStep[]): string {
   sessionStorage.setItem(PLAN_KEY, JSON.stringify(plan));
-  getSessionStart(true);
   return getStepHref(0);
 }
 
@@ -47,25 +47,4 @@ export function getStepHref(position: number): string {
   const step = getSessionPlan()[position];
   if (step === undefined) return '/abschluss';
   return `/uebung-${step.index + 1}${skipIntros.value ? '' : '-intro'}?${STEP_PARAM}=${position}`;
-}
-
-export function getTotalSessionSeconds(): number {
-  return getSessionPlan().reduce((sum, step) => sum + step.seconds, 0);
-}
-
-export function getSessionStart(reset = false): number {
-  if (typeof sessionStorage === 'undefined') return Date.now();
-
-  if (reset) {
-    const now = Date.now();
-    sessionStorage.setItem(STORAGE_KEY, String(now));
-    return now;
-  }
-
-  const stored = sessionStorage.getItem(STORAGE_KEY);
-  if (stored) return Number(stored);
-
-  const now = Date.now();
-  sessionStorage.setItem(STORAGE_KEY, String(now));
-  return now;
 }

@@ -32,7 +32,7 @@
 </script>
 
 <main>
-  <SessionProgress {position} />
+  <SessionProgress {position} {seconds} />
   <h1>{exerciseName(exercise.title[locale.value])}</h1>
   <p class="desc">{exercise.description[locale.value]}</p>
   {@render animation(complete, seconds)}

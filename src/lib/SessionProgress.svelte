@@ -1,35 +1,29 @@
 <script lang="ts">
-  import { onMount, onDestroy } from 'svelte';
-  import { getSessionPlan, getSessionStart, getTotalSessionSeconds, type SessionStep } from '$lib/session';
+  import { onMount } from 'svelte';
+  import { getSessionPlan, sumSeconds } from '$lib/session';
   import { locale } from '$lib/locale.svelte';
   import { t } from '$lib/i18n';
 
-  let { position }: { position: number } = $props();
+  let { position, seconds }: { position: number; seconds: number } = $props();
 
-  let elapsed = $state(0);
-  let total = $state(0);
-  let plan = $state<SessionStep[]>([]);
-  let interval: ReturnType<typeof setInterval>;
+  const plan = getSessionPlan();
+  // Gezählt wird nur reine Übungszeit wie bei "Gesamt" auf der Startseite, also ohne Intros und Ansagen.
+  // Start bei -1, weil jede Übung nach einer Sekunde Vorbereitung beginnt.
+  let elapsed = $state(-1);
 
   onMount(() => {
-    const start = getSessionStart();
-    total = getTotalSessionSeconds();
-    plan = getSessionPlan();
-    function tick() {
-      elapsed = Math.floor((Date.now() - start) / 1000);
-    }
-    tick();
-    interval = setInterval(tick, 1000);
+    const interval = setInterval(() => (elapsed += 1), 1000);
+    return () => clearInterval(interval);
   });
 
-  onDestroy(() => clearInterval(interval));
-
-  const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${(seconds % 60).toString().padStart(2, '0')}`;
-  const remaining = $derived(Math.max(total - elapsed, 0));
+  const clock = (value: number) => `${Math.floor(value / 60)}:${(value % 60).toString().padStart(2, '0')}`;
+  const current = $derived(Math.min(Math.max(elapsed, 0), seconds));
+  const trained = $derived(sumSeconds(plan.slice(0, Math.max(position, 0))) + current);
+  const remaining = $derived(seconds - current + (position < 0 ? 0 : sumSeconds(plan.slice(position + 1))));
 </script>
 
 <div class="session">
-  {#if position >= 0 && plan.length > 0}
+  {#if position >= 0}
     <div class="segments" aria-hidden="true">
       {#each plan as _, i}
         <span class:done={i < position} class:current={i === position}></span>
@@ -37,8 +31,8 @@
     </div>
   {/if}
   <div class="times">
-    <span>{t[locale.value].trained} {clock(elapsed)}</span>
-    {#if position >= 0 && plan.length > 0}
+    <span>{t[locale.value].trained} {clock(trained)}</span>
+    {#if position >= 0}
       <strong>{t[locale.value].exerciseLabel} {position + 1} {t[locale.value].of} {plan.length}</strong>
     {/if}
     <span>{t[locale.value].remaining} {clock(remaining)}</span>
