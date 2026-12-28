@@ -1,4 +1,5 @@
 <script lang="ts">
+  import AnimationStage from '$lib/AnimationStage.svelte';
   import { onDestroy, untrack } from 'svelte';
   import { announceDone, playAudio, stopAllAudio } from '$lib/audio';
   import { locale } from '$lib/locale.svelte';
@@ -10,13 +11,14 @@
   let phaseSeconds = $state(untrack(() => inhale));
   let elapsed = $state(0);
   let scale = $state(0.6);
-  let radius = $state(32);
+  let radius = $state(50);
   let hasStarted = false;
   let running = $state(false);
   let preparing = $state(true);
   let finished = $state(false);
   let cancelled = false;
 
+  const rings = [1, 2, 3];
   const phaseLabel = { inhale: 'inhale', hold: 'hold', exhale: 'exhale' } as const;
   const phaseAudioKey = { inhale: 'einatmen', hold: 'halten', exhale: 'ausatmen' };
 
@@ -37,9 +39,9 @@
 
   $effect(() => {
     if (phase === 'inhale') {
-      requestAnimationFrame(() => requestAnimationFrame(() => { scale = 1; radius = 8; }));
+      requestAnimationFrame(() => requestAnimationFrame(() => { scale = 1; radius = 16; }));
     } else if (phase === 'exhale') {
-      requestAnimationFrame(() => requestAnimationFrame(() => { scale = 0.6; radius = 32; }));
+      requestAnimationFrame(() => requestAnimationFrame(() => { scale = 0.6; radius = 50; }));
     }
   });
 
@@ -88,15 +90,22 @@
   const transitionDuration = $derived(phase === 'inhale' ? inhale : phase === 'hold' ? 0.3 : exhale);
 </script>
 
-<div class="wrapper">
-  <div class="square" style="transform: scale({scale}); border-radius: {radius}px; transition-duration: {transitionDuration}s;"></div>
-  <p class="label">{preparing ? preparationLabel : finished ? t[locale.value].done : `${t[locale.value][phaseLabel[phase]]} …`}</p>
-  <p class="timer">{minutes}:{seconds.toString().padStart(2, '0')}</p>
-</div>
+<AnimationStage label={preparing ? preparationLabel : finished ? t[locale.value].done : t[locale.value][phaseLabel[phase]]} time={`${minutes}:${seconds.toString().padStart(2, '0')}`}>
+  <div class="breath" style="--s: {scale}; --d: {transitionDuration}s; --radius: {radius}%;">
+    {#each rings as ring}
+      <span class="ring" style="--r: {ring}; opacity: {0.75 - ring * 0.16};"></span>
+    {/each}
+    <span class="square"></span>
+  </div>
+</AnimationStage>
 
 <style>
-  .wrapper { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1.5rem; height:100%; color:#e2e8f0; }
-  .square { width: 160px; height: 160px; background: linear-gradient(135deg, #c084fc, #6d28d9); transition-property: transform, border-radius; transition-timing-function: ease-in-out; }
-  .label { font-size:1.4rem; font-weight:500; }
-  .timer { font-size:1rem; opacity:0.7; letter-spacing:0.05em; }
+  .breath { position: absolute; inset: 0; display: grid; place-items: center; }
+  .breath span { grid-area: 1 / 1; width: 58%; height: 58%; border-radius: var(--radius); transition: transform var(--d) ease-in-out, border-radius var(--d) ease-in-out, opacity var(--d) ease-in-out; }
+  .square { background: var(--orb); transform: scale(var(--s)); }
+  .ring { border: 1.5px solid var(--accent); transform: scale(calc(var(--s) + (var(--s) - 0.5) * var(--r) * 0.4)); }
+  @media (prefers-reduced-motion: reduce) {
+    .square { transform: none; opacity: calc((var(--s) - 0.4) / 0.6); }
+    .ring { transform: scale(calc(1 + var(--r) * 0.2)); }
+  }
 </style>

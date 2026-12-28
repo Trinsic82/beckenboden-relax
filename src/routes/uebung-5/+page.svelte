@@ -1,41 +1,22 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import ExerciseScreen from '$lib/ExerciseScreen.svelte';
   import SquareBreath from '$lib/SquareBreath.svelte';
-  import SessionProgress from '$lib/SessionProgress.svelte';
   import { exercises } from '$lib/exercises';
   import { locale } from '$lib/locale.svelte';
   import { t } from '$lib/i18n';
-  import { setupWakeLock } from '$lib/wakeLock';
-  import { goto } from '$app/navigation';
-  import { getNextExerciseHref } from '$lib/session';
 
   const exercise = exercises[4];
-
-  onMount(() => setupWakeLock());
-
-  function handleComplete() {
-    goto(getNextExerciseHref(4));
-  }
 </script>
 
-<div class="page">
-  <SessionProgress />
-  <h1>{exercise.title[locale.value]}</h1>
-  <p class="desc">{exercise.description[locale.value]}</p>
-  <SquareBreath
-    inhale={exercise.inhale}
-    hold={exercise.hold}
-    exhale={exercise.exhale}
-    durationSeconds={exercise.durationSeconds}
-    preparationLabel={t[locale.value].prepare478}
-    onComplete={handleComplete}
-  />
-  <button class="end-button" type="button" onclick={() => goto('/')}>{t[locale.value].end}</button>
-</div>
-
-<style>
-  .page { min-height: 100vh; background: #0f172a; display: flex; flex-direction: column; align-items: center; padding: 2rem 1rem; font-family: system-ui, sans-serif; }
-  h1 { color: #f8fafc; font-size: 1.5rem; margin-bottom: 0.5rem; text-align: center; }
-  .desc { color: #94a3b8; max-width: 320px; text-align: center; margin-bottom: 2rem; }
-  .end-button { margin-top: 1rem; border: 0; background: #1e3a8a; color: #f8fafc; padding: 0.9rem 2rem; border-radius: 8px; font: inherit; font-weight: 600; cursor: pointer; }
-</style>
+<ExerciseScreen index={4}>
+  {#snippet animation(onComplete)}
+    <SquareBreath
+      inhale={exercise.inhale}
+      hold={exercise.hold}
+      exhale={exercise.exhale}
+      durationSeconds={exercise.durationSeconds}
+      preparationLabel={t[locale.value].prepare478}
+      {onComplete}
+    />
+  {/snippet}
+</ExerciseScreen>

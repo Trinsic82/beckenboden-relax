@@ -1,4 +1,5 @@
 <script lang="ts">
+  import AnimationStage from '$lib/AnimationStage.svelte';
   import { onDestroy, untrack } from 'svelte';
   import { announceDone, playAudio, stopAllAudio } from '$lib/audio';
   import { locale } from '$lib/locale.svelte';
@@ -89,24 +90,19 @@
 
   function barHeight(i: number) {
     const factors = [0.4, 0.7, 1, 0.85, 1, 0.7, 0.4];
-    return 30 + factors[i] * amplitude * 90;
+    return 14 + factors[i] * amplitude * 72;
   }
 </script>
 
-<div class="wrapper">
+<AnimationStage label={preparing ? preparationLabel : finished ? t[locale.value].done : t[locale.value][phaseLabel[phase]]} time={`${minutes}:${seconds.toString().padStart(2, '0')}`}>
   <div class="wave">
     {#each bars as i}
-      <div class="bar" style="height: {barHeight(i)}px; transition-duration: {transitionDuration}s;"></div>
+      <div class="bar" style="height: {barHeight(i)}%; transition-duration: {transitionDuration}s;"></div>
     {/each}
   </div>
-  <p class="label">{preparing ? preparationLabel : finished ? t[locale.value].done : `${t[locale.value][phaseLabel[phase]]} …`}</p>
-  <p class="timer">{minutes}:{seconds.toString().padStart(2, '0')}</p>
-</div>
+</AnimationStage>
 
 <style>
-  .wrapper { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1.5rem; height:100%; color:#e2e8f0; }
-  .wave { display:flex; align-items:center; gap:8px; height:130px; }
-  .bar { width: 14px; border-radius: 8px; background: linear-gradient(to top, #0891b2, #67e8f9); transition-property: height; transition-timing-function: ease-in-out; }
-  .label { font-size:1.4rem; font-weight:500; }
-  .timer { font-size:1rem; opacity:0.7; letter-spacing:0.05em; }
+  .wave { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 5%; }
+  .bar { width: 8.5%; border-radius: 5cqw; background: linear-gradient(to top, var(--blue), var(--accent)); transition-property: height; transition-timing-function: ease-in-out; }
 </style>

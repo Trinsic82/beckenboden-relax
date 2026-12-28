@@ -1,4 +1,5 @@
 <script lang="ts">
+  import AnimationStage from '$lib/AnimationStage.svelte';
   import { onDestroy, untrack } from 'svelte';
   import { announceDone, playAudio, stopAllAudio } from '$lib/audio';
   import { locale } from '$lib/locale.svelte';
@@ -83,18 +84,13 @@
   });
 </script>
 
-<div class="wrapper">
+<AnimationStage label={preparing ? preparationLabel : finished ? t[locale.value].done : t[locale.value][phaseLabel[phase]]} time={`${minutes}:${seconds.toString().padStart(2, '0')}`}>
   <div class="meter">
-    <div class="fill" style="height:{fill}%; transition-duration:{transitionDuration}s;"></div>
+    <div class="fill" style="transform: scaleY({fill / 100}); transition-duration: {transitionDuration}s;"></div>
   </div>
-  <p class="label">{preparing ? preparationLabel : finished ? t[locale.value].done : `${t[locale.value][phaseLabel[phase]]} …`}</p>
-  <p class="timer">{minutes}:{seconds.toString().padStart(2, '0')}</p>
-</div>
+</AnimationStage>
 
 <style>
-  .wrapper { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1.5rem; height:100%; color:#e2e8f0; }
-  .meter { width:60px; height:200px; border:2px solid #334155; border-radius:30px; overflow:hidden; display:flex; align-items:flex-end; background:#1e293b; }
-  .fill { width:100%; background:linear-gradient(to top, #f97316, #fbbf24); transition-property: height; transition-timing-function: ease-in-out; }
-  .label { font-size:1.3rem; font-weight:500; text-align:center; max-width:280px; }
-  .timer { font-size:1rem; opacity:0.7; letter-spacing:0.05em; }
+  .meter { position: absolute; left: 50%; top: 0; width: 34%; height: 100%; margin-left: -17%; border-radius: 17cqw; overflow: hidden; background: var(--fill); }
+  .fill { position: absolute; inset: 0; background: linear-gradient(to top, var(--tension-deep), var(--tension)); transform-origin: bottom; transition-property: transform; transition-timing-function: ease-in-out; }
 </style>

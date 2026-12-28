@@ -1,0 +1,145 @@
+/*
+ * Gestaltungsgrundlage der App (iOS-Stil, nur dunkle Darstellung).
+ * Größen in rem: 1rem = 17 pt (Fließtext). Auf iOS folgt 1rem der eingestellten Textgröße.
+ * Schriften kommen vom System, es werden keine Dateien nachgeladen.
+ */
+:root {
+  color-scheme: dark;
+
+  --bg: #0f172a;
+  --bg-cell: #1c2740;
+  --bg-elevated: #24304c;
+  --fill: rgba(148, 170, 210, 0.18);
+  --separator: rgba(148, 170, 210, 0.22);
+
+  --label: #f5f7fb;
+  --label-2: #aab6cc;
+
+  /* Mint: Auswahl, Hauptaktion, Atmen und Loslassen. Apricot: nur Anspannung und Druck. */
+  --accent: #7ce0c6;
+  --on-accent: #06231f;
+  --blue: #5b93e6;
+  --tension: #ffb27d;
+  --tension-deep: #e8794a;
+  --orb: radial-gradient(circle at 34% 28%, #8df0d2, #6fcfc4 38%, #4f8cd5 100%);
+  --orb-tension: radial-gradient(circle at 34% 28%, #ffd2ab, #ffb27d 40%, #e8794a 100%);
+
+  --glass: rgba(36, 48, 76, 0.66);
+  --glass-line: rgba(255, 255, 255, 0.14);
+
+  --font: -apple-system, BlinkMacSystemFont, system-ui, Roboto, 'Segoe UI', sans-serif;
+  --font-rounded: ui-rounded, -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+
+  --text-large-title: min(2rem, 10vw);
+  --text-title-1: 1.647rem;
+  --text-title-2: 1.294rem;
+  --text-subhead: 0.882rem;
+  --text-footnote: 0.765rem;
+
+  --margin: 20px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --content-width: 560px;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html {
+  font-size: 106.25%;
+  background: var(--bg);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+/* Übernimmt am iPhone die Textgröße aus den Systemeinstellungen. */
+@supports (font: -apple-system-body) {
+  @media (hover: none) and (pointer: coarse) {
+    html { font: -apple-system-body; }
+  }
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--label);
+  font-family: var(--font);
+  font-size: 1rem;
+  line-height: 1.3;
+  overscroll-behavior: none;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+h1, h2, p, ul, ol { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+button { font: inherit; color: inherit; }
+button, a { touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+
+.large-title { font-size: var(--text-large-title); line-height: 1.2; font-weight: 700; letter-spacing: -0.01em; }
+
+.btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 54px;
+  padding: 10px 24px;
+  border: 0;
+  border-radius: 27px;
+  background: var(--fill);
+  color: var(--label);
+  font-size: 1rem;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 0.15s ease-out, opacity 0.15s ease-out;
+}
+.btn:active { transform: scale(0.97); opacity: 0.85; }
+.btn.prominent { background: var(--accent); color: var(--on-accent); }
+.btn:disabled { background: var(--fill); color: var(--label-2); cursor: default; transform: none; opacity: 1; }
+
+/* Bleibt auch bei großer Schrift oder kleinem Display immer erreichbar. */
+.btn.pinned { position: sticky; z-index: 2; bottom: calc(var(--safe-bottom) + 16px); flex: none; box-shadow: 0 40px 0 24px var(--bg); }
+.btn.pinned:not(.prominent) { background: var(--bg-elevated); }
+
+/* Glas nur für schwebende Bedienelemente, nie für Inhalte. */
+.glass {
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(24px) saturate(1.4);
+  backdrop-filter: blur(24px) saturate(1.4);
+  border: 1px solid var(--glass-line);
+}
+
+.icon-button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  color: var(--label);
+  cursor: pointer;
+  transition: transform 0.15s ease-out;
+}
+.icon-button:active { transform: scale(0.92); }
+
+@media (prefers-reduced-transparency: reduce) {
+  .glass { background: var(--bg-elevated); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --label-2: #d3dbea;
+    --separator: rgba(200, 214, 240, 0.6);
+    --glass: var(--bg-elevated);
+    --glass-line: rgba(255, 255, 255, 0.5);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn, .icon-button { transition: none; }
+}
