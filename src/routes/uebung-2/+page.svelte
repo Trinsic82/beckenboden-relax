@@ -9,12 +9,12 @@
 </script>
 
 <ExerciseScreen index={1}>
-  {#snippet animation(onComplete)}
+  {#snippet animation(onComplete, durationSeconds)}
     <SinkingDrop
       contract={exercise.inhale}
       hold={exercise.hold}
       exhale={exercise.exhale}
-      durationSeconds={exercise.durationSeconds}
+      {durationSeconds}
       preparationLabel={t[locale.value].prepareWave}
       {onComplete}
     />

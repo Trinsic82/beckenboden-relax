@@ -9,12 +9,12 @@
 </script>
 
 <ExerciseScreen index={2}>
-  {#snippet animation(onComplete)}
+  {#snippet animation(onComplete, durationSeconds)}
     <WaveBreath
       inhale={exercise.inhale}
       hold={exercise.hold}
       exhale={exercise.exhale}
-      durationSeconds={exercise.durationSeconds}
+      {durationSeconds}
       preparationLabel={t[locale.value].prepareReverse}
       {onComplete}
     />

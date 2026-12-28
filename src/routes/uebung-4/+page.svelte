@@ -9,12 +9,12 @@
 </script>
 
 <ExerciseScreen index={3}>
-  {#snippet animation(onComplete)}
+  {#snippet animation(onComplete, durationSeconds)}
     <TensionMeter
       contract={exercise.inhale}
       hold={exercise.hold}
       exhale={exercise.exhale}
-      durationSeconds={exercise.durationSeconds}
+      {durationSeconds}
       preparationLabel={t[locale.value].prepareTense}
       {onComplete}
     />
