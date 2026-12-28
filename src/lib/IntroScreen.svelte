@@ -3,6 +3,7 @@
   import { goto } from '$app/navigation';
   import { markInitialAudioPlayed, playAudio, stopAllAudio } from '$lib/audio';
   import ExerciseIcon from '$lib/ExerciseIcon.svelte';
+  import ExerciseFigure, { hasFigure } from '$lib/figures/ExerciseFigure.svelte';
   import { exerciseName } from '$lib/exercises';
   import { locale, skipIntros } from '$lib/locale.svelte';
   import { t } from '$lib/i18n';
@@ -53,13 +54,17 @@
   </a>
   <div class="content">
     <div class="visual">
-      {#if !imageLoaded}
-        <div class="emblem">
-          <span class="ring outer"></span><span class="ring"></span>
-          <span class="orb"><span class="glyph"><ExerciseIcon id={introKey} /></span></span>
-        </div>
+      {#if hasFigure(introKey)}
+        <ExerciseFigure id={introKey} />
+      {:else}
+        {#if !imageLoaded}
+          <div class="emblem">
+            <span class="ring outer"></span><span class="ring"></span>
+            <span class="orb"><span class="glyph"><ExerciseIcon id={introKey} /></span></span>
+          </div>
+        {/if}
+        <img class:loaded={imageLoaded} src={introImageSrc} alt="" onload={() => { imageLoaded = true; }} />
       {/if}
-      <img class:loaded={imageLoaded} src={introImageSrc} alt="" onload={() => { imageLoaded = true; }} />
     </div>
     <h1>{exerciseName(title)}</h1>
     <p>{description}</p>
