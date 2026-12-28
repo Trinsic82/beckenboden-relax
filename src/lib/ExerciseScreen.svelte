@@ -3,6 +3,7 @@
   import { goto } from '$app/navigation';
   import { stopAllAudio } from '$lib/audio';
   import { exercises, exerciseName } from '$lib/exercises';
+  import { trackPracticeTime } from '$lib/history';
   import { t } from '$lib/i18n';
   import { locale } from '$lib/locale.svelte';
   import { getNextExerciseHref } from '$lib/session';
@@ -13,6 +14,7 @@
   const exercise = $derived(exercises[index]);
 
   onMount(() => setupWakeLock());
+  trackPracticeTime();
 
   function complete() {
     stopAllAudio();

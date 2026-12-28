@@ -6,7 +6,7 @@
   import { unlockAudio, preloadAll } from '$lib/audio';
   import { setSelectedExerciseIndices } from '$lib/session';
   import { locale, skipIntros } from '$lib/locale.svelte';
-  import { t } from '$lib/i18n';
+  import { formatDuration, t } from '$lib/i18n';
 
   type ExerciseGroup = {
     category: ExerciseCategory;
@@ -16,7 +16,6 @@
   let selectedIndices = $state<number[]>([]);
 
   const categoryOrder: ExerciseCategory[] = ['Trigger', 'Atmen', 'Lockern', 'Anspannung'];
-  const formatDuration = (seconds: number) => `${Math.floor(seconds / 60)}:${(seconds % 60).toString().padStart(2, '0')} ${t[locale.value].minutes}`;
   const categoryLabel = (category: ExerciseCategory) => ({
     Trigger: t[locale.value].categoryTrigger,
     Atmen: t[locale.value].categoryBreathing,
@@ -24,7 +23,7 @@
     Anspannung: t[locale.value].categoryTension
   })[category];
   const totalSeconds = $derived(selectedIndices.reduce((total, index) => total + exercises[index].durationSeconds, 0));
-  const totalLabel = $derived(formatDuration(totalSeconds));
+  const totalLabel = $derived(formatDuration(totalSeconds, locale.value));
   const groups = $derived.by(() =>
     categoryOrder.map((category) => ({
       category,
@@ -56,11 +55,18 @@
 <div class="edge bottom" aria-hidden="true"></div>
 
 <main>
-  <a class="icon-button glass" href="/einstellungen" aria-label={t[locale.value].settings} title={t[locale.value].settings}>
-    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
-      <path d="M3.5 7.500h9M18.5 7.500h2M3.5 16.500h2M11.5 16.500h9" /><circle cx="15.5" cy="7.5" r="2.8" /><circle cx="8.5" cy="16.5" r="2.8" />
-    </svg>
-  </a>
+  <nav>
+    <a class="icon-button glass" href="/verlauf" aria-label={t[locale.value].history} title={t[locale.value].history}>
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="3.5" y="5" width="17" height="15.5" rx="4" /><path d="M3.5 10h17M8 2.8v4M16 2.8v4" /><path d="m9 15 2.2 2.200 4-4.200" />
+      </svg>
+    </a>
+    <a class="icon-button glass" href="/einstellungen" aria-label={t[locale.value].settings} title={t[locale.value].settings}>
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+        <path d="M3.5 7.500h9M18.5 7.500h2M3.5 16.500h2M11.5 16.500h9" /><circle cx="15.5" cy="7.5" r="2.8" /><circle cx="8.5" cy="16.5" r="2.8" />
+      </svg>
+    </a>
+  </nav>
   <h1 class="large-title">Beckenboden Relax</h1>
   <p class="hint">{t[locale.value].hint}</p>
 
@@ -75,7 +81,7 @@
               <span class="tile"><ExerciseIcon id={exercise.id} /></span>
               <span class="text">
                 <span class="name">{exerciseName(exercise.title[locale.value])}</span>
-                <span class="duration">{formatDuration(exercise.durationSeconds)}</span>
+                <span class="duration">{formatDuration(exercise.durationSeconds, locale.value)}</span>
               </span>
               <span class="mark">{position || ''}</span>
             </button>
@@ -99,7 +105,7 @@
   .edge { position: fixed; z-index: 1; inset: 0 0 auto; height: calc(var(--safe-top) + 8px); background: linear-gradient(var(--bg) 60%, transparent); pointer-events: none; }
   .edge.bottom { inset: auto 0 0; height: calc(var(--safe-bottom) + 90px); background: linear-gradient(transparent, var(--bg) 60%); }
   main { display: flex; flex-direction: column; max-width: var(--content-width); margin: 0 auto; padding: calc(var(--safe-top) + 8px) var(--margin) calc(var(--safe-bottom) + 170px); }
-  .icon-button { align-self: flex-end; }
+  nav { display: flex; justify-content: flex-end; gap: 10px; }
   .large-title { margin-top: 4px; }
   .hint { margin-top: 6px; color: var(--label-2); line-height: 1.35; }
   section { margin-top: 26px; }
