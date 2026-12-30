@@ -23,6 +23,11 @@
   let noticeDialog: NoticeDialog;
 
   const manual = $derived(homeMode.value === 'manual');
+  let hour = $state(new Date().getHours());
+  /** "Guten Morgen" endet um 11 Uhr, "Good morning" erst um 12 Uhr. */
+  const greeting = $derived(
+    hour < 5 || hour >= 18 ? 'goodEvening' : hour < (locale.value === 'de' ? 11 : 12) ? 'goodMorning' : 'goodDay'
+  );
   const suggestion = $derived(wish && minutes ? getSuggestion(wish, minutes) : []);
   const plan = $derived(manual ? manualPlan : suggestion);
 
@@ -70,6 +75,9 @@
   }
 </script>
 
+<!-- Die App bleibt auf dem Handy oft lange im Hintergrund geöffnet, daher die Uhrzeit bei Rückkehr neu lesen. -->
+<svelte:document onvisibilitychange={() => (hour = new Date().getHours())} />
+
 <div class="edge" aria-hidden="true"></div>
 <div class="edge bottom" aria-hidden="true"></div>
 
@@ -87,10 +95,10 @@
     </a>
   </nav>
 
-  <h1 class="large-title">Beckenboden Relax</h1>
+  <h1 class="large-title">{t[locale.value][greeting]}</h1>
   <div class="segmented mode" role="group" aria-label={t[locale.value].homeMode}>
-    <button type="button" aria-pressed={!manual} onclick={() => (homeMode.value = 'auto')}>{t[locale.value].automatic}</button>
-    <button type="button" aria-pressed={manual} onclick={() => (homeMode.value = 'manual')}>{t[locale.value].chooseYourself}</button>
+    <button type="button" aria-pressed={!manual} onclick={() => (homeMode.value = 'auto')}>{t[locale.value].suggestion}</button>
+    <button type="button" aria-pressed={manual} onclick={() => (homeMode.value = 'manual')}>{t[locale.value].allExercises}</button>
   </div>
 
   {#if manual}

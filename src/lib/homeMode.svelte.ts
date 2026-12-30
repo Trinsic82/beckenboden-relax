@@ -1,6 +1,6 @@
 import { browser } from '$app/environment';
 
-/** auto = zwei Fragen führen zum Ablauf, manual = Übungen selbst aussuchen */
+/** auto = zwei Fragen führen zum Ablauf, manual = Auswahl aus allen Übungen */
 export type HomeMode = 'auto' | 'manual';
 
 const OPEN_AUTO_KEY = 'beckenboden-open-auto';
