@@ -1,7 +1,6 @@
 <script lang="ts">
-  import { onMount, tick } from 'svelte';
-  import { goto, pushState } from '$app/navigation';
-  import { page } from '$app/state';
+  import { onMount } from 'svelte';
+  import { goto } from '$app/navigation';
   import { exercises, exerciseName, type ExerciseCategory } from '$lib/exercises';
   import ExerciseIcon from '$lib/ExerciseIcon.svelte';
   import NoticeDialog from '$lib/NoticeDialog.svelte';
@@ -9,6 +8,7 @@
   import { unlockAudio, preloadAll } from '$lib/audio';
   import { defaultStep, startSession, sumSeconds, type SessionStep } from '$lib/session';
   import { availableMinutes, getSuggestion, wishes, type AvailableMinutes, type Wish } from '$lib/suggestions';
+  import { homeMode } from '$lib/homeMode.svelte';
   import { locale } from '$lib/locale.svelte';
   import { formatDuration, t } from '$lib/i18n';
 
@@ -22,8 +22,7 @@
   let minutes = $state<AvailableMinutes | undefined>();
   let noticeDialog: NoticeDialog;
 
-  /** Eigene Auswahl statt der beiden Fragen. Liegt im Browserverlauf, damit auch die Zurück-Geste funktioniert. */
-  const manual = $derived(page.state.manualSelection === true);
+  const manual = $derived(homeMode.value === 'manual');
   const suggestion = $derived(wish && minutes ? getSuggestion(wish, minutes) : []);
   const plan = $derived(manual ? manualPlan : suggestion);
 
@@ -64,10 +63,9 @@
       : [...manualPlan, defaultStep(index)];
   }
 
-  async function openManual(startWith?: SessionStep[]) {
-    if (startWith) manualPlan = startWith;
-    pushState('', { manualSelection: true });
-    await tick();
+  function adjustSuggestion() {
+    manualPlan = suggestion;
+    homeMode.value = 'manual';
     window.scrollTo(0, 0);
   }
 </script>
@@ -75,17 +73,8 @@
 <div class="edge" aria-hidden="true"></div>
 <div class="edge bottom" aria-hidden="true"></div>
 
-{#snippet chevron()}
-  <svg class="chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
-{/snippet}
-
 <main>
   <nav>
-    {#if manual}
-      <button class="icon-button glass back" type="button" aria-label={t[locale.value].back} onclick={() => history.back()}>
-        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.5 5-7 7 7 7" /></svg>
-      </button>
-    {/if}
     <a class="icon-button glass" href="/verlauf" aria-label={t[locale.value].history} title={t[locale.value].history}>
       <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <rect x="3.5" y="5" width="17" height="15.5" rx="4" /><path d="M3.5 10h17M8 2.8v4M16 2.8v4" /><path d="m9 15 2.2 2.200 4-4.200" />
@@ -98,8 +87,13 @@
     </a>
   </nav>
 
+  <h1 class="large-title">Beckenboden Relax</h1>
+  <div class="segmented mode" role="group" aria-label={t[locale.value].homeMode}>
+    <button type="button" aria-pressed={!manual} onclick={() => (homeMode.value = 'auto')}>{t[locale.value].automatic}</button>
+    <button type="button" aria-pressed={manual} onclick={() => (homeMode.value = 'manual')}>{t[locale.value].chooseYourself}</button>
+  </div>
+
   {#if manual}
-    <h1 class="large-title">{t[locale.value].chooseYourself}</h1>
     <p class="hint">{t[locale.value].hint}</p>
 
     {#each groups as group}
@@ -124,8 +118,6 @@
       </section>
     {/each}
   {:else}
-    <h1 class="large-title">Beckenboden Relax</h1>
-
     <section>
       <h2 class="question" id="question-wish">1. {t[locale.value].questionWish}</h2>
       <ul aria-labelledby="question-wish">
@@ -165,27 +157,15 @@
             </li>
           {/each}
           <li class="plain">
-            <button class="row action" type="button" onclick={() => openManual(suggestion)}>
+            <button class="row action" type="button" onclick={adjustSuggestion}>
               <span class="text">{t[locale.value].adjustPlan}</span>
-              {@render chevron()}
+              <svg class="chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
             </button>
           </li>
         </ol>
         <p class="note">{t[locale.value].suggestionNote}</p>
       </section>
     {/if}
-
-    <section>
-      <h2 class="question" id="or">{t[locale.value].or}</h2>
-      <ul aria-labelledby="or">
-        <li class="plain">
-          <button class="row" type="button" onclick={() => openManual()}>
-            <span class="text"><span class="name">{t[locale.value].chooseYourself}</span></span>
-            {@render chevron()}
-          </button>
-        </li>
-      </ul>
-    </section>
   {/if}
 </main>
 
@@ -209,9 +189,8 @@
   .edge.bottom { inset: auto 0 0; height: calc(var(--safe-bottom) + 90px); background: linear-gradient(transparent, var(--bg) 60%); }
   main { display: flex; flex-direction: column; max-width: var(--content-width); margin: 0 auto; padding: calc(var(--safe-top) + 8px) var(--margin) calc(var(--safe-bottom) + 170px); }
   nav { display: flex; justify-content: flex-end; gap: 10px; }
-  .back { margin-right: auto; }
   .large-title { margin-top: 4px; }
-  .hint { margin-top: 6px; color: var(--label-2); line-height: 1.35; }
+  .hint { margin: 16px 16px 0; color: var(--label-2); line-height: 1.35; }
   section { margin-top: 26px; }
   h2 { margin: 0 16px 8px; color: var(--label-2); font-size: var(--text-subhead); font-weight: 600; }
   h2.question { margin-bottom: 10px; color: var(--label); font-size: var(--text-title-2); line-height: 1.25; }
@@ -228,6 +207,9 @@
   .segmented { display: flex; gap: 2px; padding: 3px; border-radius: 24px; background: var(--bg-cell); }
   .segmented button { flex: 1; min-width: 0; min-height: 44px; padding: 6px 4px; border: 0; border-radius: 21px; background: none; font-size: var(--text-subhead); font-weight: 500; cursor: pointer; }
   .segmented button[aria-pressed='true'] { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+  /* Umschalter zwischen den Ansichten: neutral, damit Mint den Antworten und dem Start vorbehalten bleibt. */
+  .mode { margin-top: 16px; }
+  .mode button[aria-pressed='true'] { background: #3b4a6d; color: var(--label); }
   .note { margin: 8px 16px 0; color: var(--label-2); font-size: var(--text-footnote); line-height: 1.4; }
   .row { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 66px; padding: 10px 16px 10px 14px; border: 0; background: none; text-align: left; cursor: pointer; transition: background-color 0.15s ease-out; }
   .row:active { background: var(--fill); }

@@ -1,5 +1,6 @@
 <script lang="ts">
   import { changeLocale, changeSkipIntros, locale, skipIntros, type Locale } from '$lib/locale.svelte';
+  import { changeOpenWithAuto, openWithAuto } from '$lib/homeMode.svelte';
   import { t } from '$lib/i18n';
   import { hasImprint } from '$lib/legal';
   import NoticeDialog from '$lib/NoticeDialog.svelte';
@@ -30,6 +31,16 @@
         </button>
       {/each}
     </div>
+  </section>
+
+  <section>
+    <div class="list">
+      <button class="row" type="button" role="switch" aria-checked={openWithAuto.value} aria-describedby="auto-note" onclick={() => changeOpenWithAuto(!openWithAuto.value)}>
+        <span>{t[locale.value].openWithAuto}</span>
+        <span class="switch" class:on={openWithAuto.value}></span>
+      </button>
+    </div>
+    <p id="auto-note">{t[locale.value].openWithAutoDescription}</p>
   </section>
 
   <section>
